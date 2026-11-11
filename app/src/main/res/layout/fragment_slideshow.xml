@@ -409,7 +409,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
-                    android:text="v1.4.0"
+                    android:text="v1.4.1"
                     android:textColor="@color/app_text_secondary"
                     android:textSize="12sp" />
 

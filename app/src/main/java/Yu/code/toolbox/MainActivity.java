@@ -21,6 +21,8 @@ import Yu.code.toolbox.ui.home.HomeFragment;
 import Yu.code.toolbox.ui.function.FunctionConstants;
 import Yu.code.toolbox.sync.AppUpdateManager;
 import Yu.code.toolbox.sync.CloudSyncManager;
+import Yu.code.toolbox.sync.NetworkSyncObserver;
+import Yu.code.toolbox.sync.SyncJobService;
 import Yu.code.toolbox.sync.UpdateCheckJobService;
 import Yu.code.toolbox.sync.UpdateInstaller;
 import Yu.code.toolbox.sync.UpdateNotifier;
@@ -72,6 +74,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         UpdateCheckJobService.schedule(this);
+        SyncJobService.schedule(this);
+        NetworkSyncObserver.start(this);
         ensureUpdateNotificationPermissionIfNeeded();
 
         // 顶栏/抽屉已移除:无 ActionBar,状态栏文字颜色跟随深浅模式

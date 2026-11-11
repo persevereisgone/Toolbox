@@ -2,7 +2,7 @@
 
 Toolbox 是一款 Android 多功能工具应用，把计时、闹钟、待办、菜谱和物品统计集中在一个应用中，并提供对应的桌面小组件。
 
-![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/语言-Java%208-orange) ![Version](https://img.shields.io/badge/当前源码版本-1.4.0-brightgreen)
+![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/语言-Java%208-orange) ![Version](https://img.shields.io/badge/当前源码版本-1.4.1-brightgreen)
 
 ## 导航
 
@@ -33,14 +33,15 @@ Toolbox 是一款 Android 多功能工具应用，把计时、闹钟、待办、
 
 ## 账号与云同步
 
-“我的 → 设置 → 账号与同步”现在会打开独立的账号页，不再使用旧登录弹窗：
+“我的”页的账号卡片会打开独立账号页，不再使用旧登录弹窗：
 
 - 登录、注册、服务器地址设置；
 - 首次登录或切换账号时选择数据策略：合并本机数据，或只使用云端数据；“只使用云端”会先备份本机数据，首次同步失败时自动恢复，避免断网丢数据；
 - 账号中心可编辑资料、修改密码、查看登录设备、调整同步策略、退出和注销；
 - 登录后同步待办、统计组、菜谱（含封面）、收藏和次数；闹钟仍只保存在本地；
-- 本地新增、编辑、完成、删除会推送；删除使用墓碑；回到前台最多每 5 分钟自动同步；
-- 退出当前设备会撤销服务端 refresh token；退出所有设备会撤销全部会话；
+- 本地新增、编辑、完成、删除会推送；删除使用墓碑；前台每 5 分钟节流同步，后台由 JobScheduler 每 6 小时同步，网络恢复时自动补同步；
+- 账号中心的同步状态会显示上次成功、待上传数量和最近失败原因，可手动重试；
+- access/refresh token 使用 Android Keystore 加密保存；退出当前设备会撤销服务端 refresh token；退出所有设备会撤销全部会话；
 - 注销会立即停用账号并撤销全部 token，当前版本不支持撤销注销；
 - 更新日志从服务端公开接口拉取并缓存；断网时显示上次缓存或内置记录；首页红点会在有更新内容时出现；
 - App 每 30 分钟最多检查一次服务端版本，`JobScheduler` 每小时在后台检查一次；发现新版本会发通知；
@@ -63,7 +64,7 @@ Toolbox 是一款 Android 多功能工具应用，把计时、闹钟、待办、
 
 | 项目 | 配置 |
 |---|---|
-| 当前源码版本 | 1.4.0（`versionCode` 124） |
+| 当前源码版本 | 1.4.1（`versionCode` 125） |
 | 最低 Android 版本 | Android 11（API 30） |
 | 目标 Android 版本 | Android 16（API 36）；Android 17 尚未验证 |
 | `compileSdk` / `targetSdk` | 36 / 36 |

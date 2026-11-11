@@ -43,6 +43,7 @@ import Yu.code.toolbox.sync.CloudApiClient;
 import Yu.code.toolbox.sync.CloudSession;
 import Yu.code.toolbox.sync.CloudSyncManager;
 import Yu.code.toolbox.sync.SyncPolicyStore;
+import Yu.code.toolbox.sync.SyncStatusStore;
 import Yu.code.toolbox.ui.settings.SettingsPreferences;
 import Yu.code.toolbox.ui.function.cookbook.CookBookManager;
 import Yu.code.toolbox.ui.function.todo.TodoManager;
@@ -343,15 +344,26 @@ public class AccountActivity extends AppCompatActivity {
         binding.screenCenter.centerEmail.setText(email);
         binding.screenCenter.centerAvatar.setText(initial(name));
         binding.screenCenter.centerSyncStatus.setText(syncStatusText());
-        binding.screenCenter.centerStorage.setText("云端同步已开启");
+        SyncStatusStore status = new SyncStatusStore(this);
+        SyncStatusStore.Pending pending = status.pending();
+        boolean recentFailure = !TextUtils.isEmpty(status.getLastError())
+                && System.currentTimeMillis() - status.getLastErrorAt() < 10 * 60 * 1000L;
+        binding.screenCenter.centerStorage.setText(recentFailure
+                ? "最近失败：" + status.getLastError()
+                : pending.total() == 0 ? "云端同步已开启" : pending.summary());
         binding.screenCenter.centerPolicyValue.setText(policyLabel(policies.getPolicy()));
     }
 
     private String syncStatusText() {
         long last = session.getLastSyncAt();
-        int dirty = new TodoManager(this).getDirtyItems().size();
+        SyncStatusStore status = new SyncStatusStore(this);
         String when = last <= 0 ? "尚未同步" : relativeSyncTime(last) + "同步";
-        if (dirty > 0) return when + " · " + dirty + " 项待上传";
+        if (!TextUtils.isEmpty(status.getLastError())
+                && System.currentTimeMillis() - status.getLastErrorAt() < 10 * 60 * 1000L) {
+            return when + " · 上次失败";
+        }
+        SyncStatusStore.Pending pending = status.pending();
+        if (pending.total() > 0) return when + " · " + pending.summary();
         return when + " · 已是最新";
     }
 
@@ -422,7 +434,15 @@ public class AccountActivity extends AppCompatActivity {
                     return;
                 }
                 if (restoreOnFailure) {
-                    rollbackPolicy();
+                    // CloudSyncManager restores the snapshot before invoking
+                    // this callback, so only refresh the visible state here.
+                    cloudPolicySyncPending = false;
+                    if (!session.isLoggedIn()) {
+                        showLogin();
+                    } else {
+                        showCenter();
+                    }
+                    Toast.makeText(AccountActivity.this, message, Toast.LENGTH_LONG).show();
                     return;
                 }
                 binding.screenCenter.centerSyncStatus.setText(syncStatusText());

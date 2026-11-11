@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.text.format.DateUtils;
 
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
@@ -36,10 +35,13 @@ public final class CloudSyncManager {
         if (!session.isLoggedIn()) return "未登录 · 点击连接云端账号";
         String when = session.getLastSyncAt() <= 0
                 ? "尚未同步"
-                : DateUtils.getRelativeTimeSpanString(
-                        session.getLastSyncAt(), System.currentTimeMillis(),
-                        DateUtils.MINUTE_IN_MILLIS).toString();
-        return "已连接：" + session.getEmail() + "\n上次同步：" + when;
+                : SyncStatusStore.relativeTime(session.getLastSyncAt()) + "同步";
+        SyncStatusStore status = new SyncStatusStore(context);
+        if (!TextUtils.isEmpty(status.getLastError())
+                && System.currentTimeMillis() - status.getLastErrorAt() < 10 * 60 * 1000L) {
+            return when + " · 上次失败：" + status.getLastError();
+        }
+        return when + " · " + status.pending().summary();
     }
 
     public static void login(Context context, String baseUrl, String email, String password,
@@ -84,11 +86,32 @@ public final class CloudSyncManager {
                 postError(callback, "同步正在进行中");
                 return;
             }
+            SyncStatusStore status = new SyncStatusStore(app);
+            SyncPolicyStore policies = new SyncPolicyStore(app);
+            CloudSession session = new CloudSession(app);
+            boolean pendingCloudPolicy = policies.hasPendingCloudSnapshot();
+            status.recordAttempt();
             try {
                 CloudSyncEngine.Summary summary = new CloudSyncEngine(app).sync();
+                status.recordSuccess(summary.message());
+                if (pendingCloudPolicy) {
+                    policies.commitPendingCloudSnapshot();
+                }
                 postSuccess(callback, summary.message());
             } catch (Exception exception) {
-                postError(callback, friendly(exception));
+                String message = friendly(exception);
+                if (pendingCloudPolicy && !"同步正在进行中".equals(message)) {
+                    String previousOwner = policies.restorePendingCloudSnapshot();
+                    String currentOwner = session.getUserId();
+                    if (!TextUtils.isEmpty(currentOwner) && !currentOwner.equals(previousOwner)) {
+                        session.clear();
+                        message = "云端数据加载失败，已恢复本机数据，请重新登录";
+                    } else {
+                        message = "云端数据加载失败，已恢复本机数据，请重试";
+                    }
+                }
+                status.recordFailure(message);
+                postError(callback, message);
             } finally {
                 RUNNING.set(false);
             }
@@ -105,13 +128,17 @@ public final class CloudSyncManager {
         EXECUTOR.execute(() -> {
             if (!RUNNING.compareAndSet(false, true)) return;
             SyncPolicyStore policies = new SyncPolicyStore(app);
+            SyncStatusStore status = new SyncStatusStore(app);
             boolean pendingCloudPolicy = policies.hasPendingCloudSnapshot();
+            status.recordAttempt();
             try {
-                new CloudSyncEngine(app).sync();
+                CloudSyncEngine.Summary summary = new CloudSyncEngine(app).sync();
+                status.recordSuccess(summary.message());
                 if (pendingCloudPolicy) {
                     policies.commitPendingCloudSnapshot();
                 }
             } catch (Exception ignored) {
+                status.recordFailure(friendly(ignored));
                 // A failed background sync must never interrupt the local app.
                 // If a cloud-only policy was interrupted, restore the local
                 // copy instead of silently leaving an empty toolbox.

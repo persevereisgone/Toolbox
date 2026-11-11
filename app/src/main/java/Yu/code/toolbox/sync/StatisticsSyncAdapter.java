@@ -118,6 +118,16 @@ public final class StatisticsSyncAdapter {
         if (changed) writeSets(sets, currentNameOrDefault(sets));
     }
 
+    /** Number of local groups and tombstones that still need a push. */
+    public int pendingCount() {
+        prepare();
+        int count = 0;
+        for (SetDto set : readSets()) {
+            if (set.dirty) count++;
+        }
+        return count + readTombstones().size();
+    }
+
     public Pending collectChanges() {
         prepare();
         Pending pending = new Pending();

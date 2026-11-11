@@ -13,8 +13,10 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import Yu.code.toolbox.BuildConfig;
 import Yu.code.toolbox.ui.function.todo.TodoItem;
@@ -208,8 +210,17 @@ public final class CloudSyncEngine {
             summary.pushed += result.applied;
             summary.conflicts += result.conflicts;
 
+            Set<String> confirmed = new HashSet<>();
             for (CloudApiClient.PushResultItem row : result.results) {
-                if ("conflict".equals(row.status) && row.item != null) {
+                if (row.item == null) continue;
+                boolean applied = "applied".equals(row.status);
+                boolean conflict = "conflict".equals(row.status);
+                if (!applied && !conflict) continue;
+                confirmed.add(changeKey(row.module, row.clientId));
+                if (conflict) {
+                    // The server won the last-write-wins comparison. Replace
+                    // the local copy with the server item before marking it
+                    // clean; otherwise a later pull could resurrect stale data.
                     applyRemote(row.item);
                 }
             }
@@ -222,6 +233,11 @@ public final class CloudSyncEngine {
             Map<String, Long> batchRecipeDeletes = new HashMap<>();
             for (TrackedChange row : tracked.subList(start, end)) {
                 CloudApiClient.Change change = row.change;
+                if (!confirmed.contains(changeKey(change.module, change.clientId))) {
+                    // Keep the local row dirty when the server did not confirm
+                    // an applied or resolved conflict for it.
+                    continue;
+                }
                 if (MODULE_TODO.equals(change.module)) {
                     if (change.deleted) {
                         Long value = todoDeletes.get(change.clientId);
@@ -351,6 +367,10 @@ public final class CloudSyncEngine {
             if (exception.statusCode == 401 || exception.statusCode == 403) session.clear();
             throw exception;
         }
+    }
+
+    private static String changeKey(String module, String clientId) {
+        return (module == null ? "" : module) + "|" + (clientId == null ? "" : clientId);
     }
 
     private static String iso(long millis) {

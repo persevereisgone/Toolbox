@@ -26,6 +26,7 @@ import java.util.Date;
 import java.util.Locale;
 
 import Yu.code.toolbox.AccountActivity;
+import Yu.code.toolbox.BuildConfig;
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.databinding.FragmentSlideshowBinding;
 import Yu.code.toolbox.sync.CloudSession;
@@ -146,7 +147,7 @@ public class SlideshowFragment extends Fragment {
     }
 
     private void initVersion() {
-        String version = "1.4.0";
+        String version = BuildConfig.VERSION_NAME;
         try {
             PackageInfo packageInfo = requireContext().getPackageManager()
                     .getPackageInfo(requireContext().getPackageName(), 0);

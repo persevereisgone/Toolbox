@@ -10,8 +10,8 @@ android {
         applicationId = "Yu.code.toolbox"
         minSdk = 30
         targetSdk = 36
-        versionCode = 124
-        versionName = "1.4.0"
+        versionCode = 125
+        versionName = "1.4.1"
 
         val apiBaseUrl = (project.findProperty("TOOLBOX_API_BASE_URL") as String?)
             ?: "https://muyuns.top/toolbox/api/v1"

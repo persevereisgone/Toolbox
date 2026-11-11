@@ -138,6 +138,16 @@ public final class RecipeSyncAdapter {
         if (changed) writeCookbooks(list);
     }
 
+    /** Number of local rows and tombstones that still need a push. */
+    public int pendingCount() {
+        prepare();
+        int count = 0;
+        for (CookDto item : readCookbooks()) {
+            if (item.dirty) count++;
+        }
+        return count + readTombstones().size();
+    }
+
     public Pending collectChanges() {
         prepare();
         Pending pending = new Pending();
@@ -238,11 +248,21 @@ public final class RecipeSyncAdapter {
         existing.seasonings = string(payload, "seasonings");
         existing.steps = string(payload, "steps");
         existing.category = string(payload, "category");
-        if (!remoteImage.isEmpty() || existing.imageUri == null) existing.imageUri = remoteImage;
+        boolean pendingLocalCover = false;
+        if (!remoteImage.isEmpty()) {
+            existing.imageUri = remoteImage;
+        } else if (isRemoteImage(existing.imageUri)) {
+            // The server removed the cover. Clear the stale cloud reference.
+            existing.imageUri = null;
+        } else if (existing.dirty && existing.imageUri != null) {
+            // A local cover has not been uploaded yet. Keep it dirty so the
+            // next sync can upload it instead of silently dropping the edit.
+            pendingLocalCover = true;
+        }
         existing.favorite = payload.has("favorite") && payload.get("favorite").getAsBoolean();
         existing.useCount = payload.has("useCount") ? payload.get("useCount").getAsInt() : 0;
         existing.updatedAt = remoteUpdatedAt;
-        existing.dirty = false;
+        existing.dirty = pendingLocalCover;
         removeTombstone(remote.clientId);
         writeCookbooks(list);
         syncMenu(existing);
@@ -293,7 +313,7 @@ public final class RecipeSyncAdapter {
                 item.seasonings = recipe.seasonings;
                 item.steps = recipe.steps;
                 item.category = recipe.category;
-                if (recipe.imageUri != null) item.imageUri = recipe.imageUri;
+                item.imageUri = recipe.imageUri;
                 item.favorite = recipe.favorite;
                 item.useCount = recipe.useCount;
                 changed = true;

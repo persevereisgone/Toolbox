@@ -2,7 +2,7 @@
 
 Toolbox is an Android utility app that brings together timers, alarms, to-dos, recipes, and item tracking, with matching home-screen widgets.
 
-![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/Language-Java%208-orange) ![Version](https://img.shields.io/badge/Current%20source%20version-1.4.0-brightgreen)
+![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/Language-Java%208-orange) ![Version](https://img.shields.io/badge/Current%20source%20version-1.4.1-brightgreen)
 
 ## Navigation
 
@@ -39,7 +39,7 @@ Permissions are used by the related features: alarms may require exact-alarm and
 
 | Item | Configuration |
 |---|---|
-| Current source version | 1.4.0 (`versionCode` 124) |
+| Current source version | 1.4.1 (`versionCode` 125) |
 | Minimum Android version | Android 11 (API 30) |
 | Target Android version | Android 16 (API 36); Android 17 is not yet verified |
 | `compileSdk` / `targetSdk` | 36 / 36 |

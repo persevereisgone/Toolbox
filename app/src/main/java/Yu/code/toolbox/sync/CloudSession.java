@@ -12,9 +12,10 @@ import Yu.code.toolbox.BuildConfig;
 /**
  * Session storage for the cloud account.
  *
- * <p>Tokens live in private SharedPreferences. This keeps the first integration
- * dependency-free; for a wider rollout they should move to EncryptedSharedPreferences
- * or a Keystore-backed store.</p>
+ * <p>Access and refresh tokens are encrypted with a per-install Android
+ * Keystore key when available. Legacy plaintext values are migrated lazily on
+ * the first read. Profile and cursor data stay in ordinary private
+ * preferences.</p>
  */
 public final class CloudSession {
     private static final String PREFS = "cloud_session";
@@ -70,15 +71,30 @@ public final class CloudSession {
     }
 
     public String getAccessToken() {
-        return prefs.getString(KEY_ACCESS, "");
+        return readToken(KEY_ACCESS);
     }
 
     public String getRefreshToken() {
-        return prefs.getString(KEY_REFRESH, "");
+        return readToken(KEY_REFRESH);
     }
 
     public boolean isLoggedIn() {
         return !TextUtils.isEmpty(getRefreshToken());
+    }
+
+    private String readToken(String key) {
+        String stored = prefs.getString(key, "");
+        if (TextUtils.isEmpty(stored)) return "";
+        if (!TokenVault.isEncrypted(stored)) {
+            // Existing installs used plaintext tokens. Move them under the
+            // Keystore as soon as they are read.
+            String encrypted = TokenVault.encrypt(stored);
+            if (!TextUtils.isEmpty(encrypted) && !encrypted.equals(stored)) {
+                prefs.edit().putString(key, encrypted).apply();
+            }
+            return stored;
+        }
+        return TokenVault.decrypt(stored);
     }
 
     public long getCursor() {
@@ -112,8 +128,8 @@ public final class CloudSession {
         prefs.edit()
                 .putString(KEY_BASE_URL, baseUrl)
                 .putString(KEY_EMAIL, email == null ? "" : email.trim())
-                .putString(KEY_ACCESS, accessToken == null ? "" : accessToken)
-                .putString(KEY_REFRESH, refreshToken == null ? "" : refreshToken)
+                .putString(KEY_ACCESS, TokenVault.encrypt(accessToken == null ? "" : accessToken))
+                .putString(KEY_REFRESH, TokenVault.encrypt(refreshToken == null ? "" : refreshToken))
                 .apply();
     }
 
@@ -123,8 +139,8 @@ public final class CloudSession {
         SharedPreferences.Editor editor = prefs.edit()
                 .putString(KEY_BASE_URL, baseUrl)
                 .putString(KEY_EMAIL, user == null || user.email == null ? "" : user.email.trim())
-                .putString(KEY_ACCESS, accessToken == null ? "" : accessToken)
-                .putString(KEY_REFRESH, refreshToken == null ? "" : refreshToken);
+                .putString(KEY_ACCESS, TokenVault.encrypt(accessToken == null ? "" : accessToken))
+                .putString(KEY_REFRESH, TokenVault.encrypt(refreshToken == null ? "" : refreshToken));
         if (user != null) {
             editor.putString(KEY_USER_ID, safe(user.id))
                     .putString(KEY_DISPLAY_NAME, safe(user.displayName))
@@ -152,9 +168,10 @@ public final class CloudSession {
     }
 
     public void updateTokens(String accessToken, String refreshToken) {
-        SharedPreferences.Editor editor = prefs.edit().putString(KEY_ACCESS, accessToken == null ? "" : accessToken);
+        SharedPreferences.Editor editor = prefs.edit()
+                .putString(KEY_ACCESS, TokenVault.encrypt(accessToken == null ? "" : accessToken));
         if (!TextUtils.isEmpty(refreshToken)) {
-            editor.putString(KEY_REFRESH, refreshToken);
+            editor.putString(KEY_REFRESH, TokenVault.encrypt(refreshToken));
         }
         editor.apply();
     }
