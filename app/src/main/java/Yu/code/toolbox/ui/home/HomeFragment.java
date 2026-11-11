@@ -76,6 +76,10 @@ public class HomeFragment extends Fragment {
         super.onResume();
         // 返回首页刷新状态副标题(计时剩余/待办/闹钟)
         refreshStatuses();
+        Yu.code.toolbox.sync.AppContentRepository.refreshChangelog(
+                requireContext(), false, (entries, refreshed) -> {
+                    if (binding != null) updateChangelogBadgeVisibility();
+                });
     }
 
     private void setupTitle() {
@@ -327,6 +331,9 @@ public class HomeFragment extends Fragment {
     }
 
     private String getCurrentChangelogSignature() {
+        String remoteSignature = Yu.code.toolbox.sync.AppContentRepository
+                .getCachedChangelogSignature(requireContext());
+        if (!remoteSignature.isEmpty()) return remoteSignature;
         try {
             java.io.InputStream inputStream = requireContext().getResources().openRawResource(R.raw.changelog_entries);
             java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(inputStream, java.nio.charset.StandardCharsets.UTF_8));

@@ -19,6 +19,12 @@ import Yu.code.toolbox.function.time.CountdownOverlayService;
 import Yu.code.toolbox.function.time.LockAlarmReceiver;
 import Yu.code.toolbox.ui.home.HomeFragment;
 import Yu.code.toolbox.ui.function.FunctionConstants;
+import Yu.code.toolbox.sync.AppUpdateManager;
+import Yu.code.toolbox.sync.CloudSyncManager;
+import Yu.code.toolbox.sync.UpdateCheckJobService;
+import Yu.code.toolbox.sync.UpdateInstaller;
+import Yu.code.toolbox.sync.UpdateNotifier;
+import Yu.code.toolbox.ui.settings.SettingsPreferences;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -59,10 +65,14 @@ public class MainActivity extends AppCompatActivity {
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SettingsPreferences.applyTheme(this);
         super.onCreate(savedInstanceState);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        UpdateCheckJobService.schedule(this);
+        ensureUpdateNotificationPermissionIfNeeded();
 
         // 顶栏/抽屉已移除:无 ActionBar,状态栏文字颜色跟随深浅模式
         boolean isNight = (getResources().getConfiguration().uiMode
@@ -94,6 +104,12 @@ public class MainActivity extends AppCompatActivity {
             // 显式关闭图标着色与水波纹，避免被主题或库默认值覆盖
             bottomNav.setItemIconTintList(null);
             bottomNav.setItemRippleColor(null);
+
+            if (savedInstanceState == null
+                    && Intent.ACTION_MAIN.equals(getIntent().getAction())
+                    && SettingsPreferences.getStartPage(this) == SettingsPreferences.START_MINE) {
+                bottomNav.setSelectedItemId(R.id.nav_slideshow);
+            }
         }
         mAppBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.nav_home, R.id.nav_slideshow, R.id.nav_settings)
@@ -107,6 +123,9 @@ public class MainActivity extends AppCompatActivity {
         
         // 处理文件分享
         handleSharedFile(getIntent());
+
+        // 通知栏点击“应用更新”进入时，强制刷新版本信息
+        handleUpdateIntent(getIntent());
     }
 
     /**
@@ -120,6 +139,7 @@ public class MainActivity extends AppCompatActivity {
         handleOpenLockDialogIfNeeded(intent);
         handleOpenFunctionIfNeeded(intent);
         handleSharedFile(intent);
+        handleUpdateIntent(intent);
     }
 
     /**
@@ -129,6 +149,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        UpdateInstaller.retryPending(this);
+        CloudSyncManager.autoSync(this);
+        AppUpdateManager.check(this);
         // 若已设置定时但服务未展示，自动拉起服务（修复权限授权后未手动重设的场景）
         if (getRemainingMs() > 0) {
             ensureNotificationPermissionIfNeeded();
@@ -159,6 +182,17 @@ public class MainActivity extends AppCompatActivity {
                 navigateToTimerPage();
                 intent.removeExtra("NAVIGATE_TO_TIMER");
             }
+        }
+    }
+
+    /**
+     * 通知栏“应用更新”点击进入时，强制检查一次版本。
+     */
+    private void handleUpdateIntent(Intent intent) {
+        if (intent != null
+                && intent.getBooleanExtra(UpdateNotifier.EXTRA_OPEN_UPDATE, false)) {
+            intent.removeExtra(UpdateNotifier.EXTRA_OPEN_UPDATE);
+            AppUpdateManager.check(this, true);
         }
     }
 
@@ -321,6 +355,22 @@ public class MainActivity extends AppCompatActivity {
                 Uri.parse("package:" + getPackageName()));
         startActivity(intent);
         return false;
+    }
+
+    /**
+     * 首次启动时为“发现新版本”通知请求一次通知权限。
+     */
+    private void ensureUpdateNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("app_update", MODE_PRIVATE);
+        if (prefs.getBoolean("notification_permission_asked", false)) return;
+        prefs.edit().putBoolean("notification_permission_asked", true).apply();
+        ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_CODE_POST_NOTI);
     }
 
     /**

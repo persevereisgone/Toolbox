@@ -1,110 +1,96 @@
-# Toolbox 🛠️
+# Toolbox
 
-A multi-function Android utility application with scheduling, recording, statistics, and entertainment features.
+Toolbox is an Android utility app that brings together timers, alarms, to-dos, recipes, and item tracking, with matching home-screen widgets.
 
-![Android](https://img.shields.io/badge/Android-API%2030-blue.svg) ![Java](https://img.shields.io/badge/Language-Java-orange.svg) ![Version](https://img.shields.io/badge/version-1.1.2-brightgreen.svg)
+![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/Language-Java%208-orange) ![Version](https://img.shields.io/badge/Current%20source%20version-1.4.0-brightgreen)
 
-## 📱 Overview
+## Navigation
 
-Toolbox is a comprehensive Android utility app that provides multiple practical tools in a single package. The app uses a clean Material Design interface with navigation drawer and bottom navigation for easy access to different functional modules.
+The bottom navigation switches between **Home** and **My**. Home provides function search, pinned shortcuts, an all-functions list, and a changelog entry. My displays the user profile and app version and links to Settings.
 
-## 🚀 Features
+## Stable Features
 
-### Core Functions
+| Feature | Current capabilities |
+|---|---|
+| Timer | Start a countdown with a preset or custom duration. When it ends, the app can return to the home screen and optionally lock the device. The remaining time can be viewed or cancelled from an overlay. |
+| Alarm | Set an alarm for a chosen time or start a countdown alarm. Alarms ring and vibrate when due, and can be snoozed for five minutes. |
+| To-do | Add, complete, and filter tasks; swipe to delete, clear completed tasks, and undo accidental deletions. |
+| Recipes | Create and edit recipes, manage categories, search and favorite recipes, choose or take and crop cover images, plan today's menu, build a shopping list, and import or export CSV/ZIP data. |
+| Item tracking | Organize items into multiple sets, track quantities, search, sort, adjust quantities, perform bulk actions, and import or export CSV data. |
+| Changelog | Read the current and previous release notes. Home indicates when there is an unseen update. |
 
-| Feature | Description |
-|---------|-------------|
-| **定时返回** (Scheduled Return) | Set timers to return to home screen after specified time periods (15-120 mins or custom) |
-| **统计** (Statistics) | View data statistics with CSV/Excel import support |
-| **录音机** (Recorder) | Audio recording functionality |
-| **转盘抽奖** (Lottery Wheel) | Interactive lottery wheel for random selection |
-| **定时录屏** (Scheduled Screen Recorder) | Record screen with timer scheduling |
-| **更新日志** (Changelog) | Version change history with unread notification badge |
-| **开发者入口** (Developer Entry) | Hidden feature unlocked by tapping 5 times on dev entry |
+## Beta Area
 
-### Additional Modules
+Audio recording, the lottery wheel, and scheduled screen recording are experimental and are hidden from the default Home list. Quickly tap the `TOOLBOX` mark at the top of Home five times to show or hide the beta area.
 
-- **Gallery** - Image gallery view
-- **Slideshow** - Photo slideshow with transition effects
-- **Settings** - User profile management
+## Home-screen Widgets
 
-## 🧩 Architecture
+Widgets are available for scheduled return, alarms, alarm countdowns, to-dos, and today's recipe. Alarm and countdown widgets include standard and compact layouts.
 
-The app follows a modern Android architecture:
+## Profile and Settings
 
+Users can edit their name, bio, and avatar. The app follows the system light or dark appearance. The **Data backup**, **Data restore**, and **Clear cache** entries in Settings are currently UI placeholders and do not perform those actions.
+
+## Permissions
+
+Permissions are used by the related features: alarms may require exact-alarm and notification access; the countdown overlay requires overlay access; automatic device locking requires device-administrator authorization; photo capture and audio recording use camera and microphone access; screen recording is authorized by Android. Files are selected through the system file picker.
+
+## Technical Details
+
+| Item | Configuration |
+|---|---|
+| Current source version | 1.4.0 (`versionCode` 124) |
+| Minimum Android version | Android 11 (API 30) |
+| Target Android version | Android 16 (API 36); Android 17 is not yet verified |
+| `compileSdk` / `targetSdk` | 36 / 36 |
+| Language | Java 8 |
+| Build tools | Gradle Wrapper 8.13, Android Gradle Plugin 8.11.1 |
+| Main libraries | AndroidX Fragments, Navigation, Material Components, RecyclerView, Gson, Android Image Cropper |
+
+The UI uses Android Views and XML layouts. Feature screens are hosted by fragments, with feature logic organized by module. Timers, alarms, and widgets use Android system services and components.
+
+## Project Structure
+
+```text
+app/src/main/java/Yu/code/toolbox/
+├── MainActivity.java
+├── ui/home/                 # Home, pinned functions, and beta area
+├── ui/slideshow/            # My screen
+├── ui/settings/             # Profile and settings
+├── ui/function/             # Function navigation, recipes, and to-dos
+└── function/
+    ├── alarm/               # Alarms and alarm widgets
+    ├── time/                # Timer, countdown overlay, and widgets
+    ├── statistics/          # Item tracking
+    ├── lottery/             # Beta lottery wheel
+    ├── recorder_photo/      # Beta screen recording
+    └── changelog/           # Changelog display
 ```
-app/
-├── ui/
-│   ├── home/          # HomeFragment, HomeViewModel
-│   ├── gallery/       # GalleryFragment, GalleryViewModel
-│   ├── slideshow/     # SlideshowFragment, SlideshowViewModel
-│   ├── PanelGridAdapter # Grid adapter for function panels
-│   └── settings/      # SettingsFragment, UserProfileManager
-├── function/
-│   ├── time/          # Timer & lock functionality
-│   ├── lottery/       # Lottery wheel system
-│   ├── recorder_photo/# Screen & audio recording
-│   ├── statistics/    # Data statistics module
-│   └── changelog/     # Changelog manager
-└── MainActivity       # Main activity with navigation drawer
+
+## Build and Test
+
+Open the project in Android Studio and sync Gradle. Build a debug APK with the Gradle Wrapper:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
 ```
 
-### Key Technologies
+On macOS or Linux:
 
-- **View Binding** - Type-safe UI binding
-- **Navigation Component** - Safe and structured navigation
-- **ViewModel + LiveData** - Lifecycle-aware data handling
-- **Foreground Services** - For countdown overlay and screen recording
-- **AlarmManager** - For precise timing and scheduled tasks
-- **SharedPreferences** - Local storage for app state
+```bash
+./gradlew :app:assembleDebug
+```
 
-## 🛠️ Technical Specifications
+Run JVM unit tests:
 
-| Item | Details |
-|------|---------|
-| **Minimum SDK** | API 30 (Android 11) |
-| **Target SDK** | API 34 (Android 14) |
-| **Language** | Java 8 |
-| **Build System** | Gradle |
-| **Architecture** | MVVM + Navigation Component |
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+```
 
-## 🔐 Permissions Required
+With an Android device or emulator connected, run instrumented tests:
 
-The app requires several permissions for its functionalities:
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
 
-- `SYSTEM_ALERT_WINDOW` - Overlay permission for countdown display
-- `FOREGROUND_SERVICE_*` - For background services (mediaProjection, dataSync, microphone)
-- `POST_NOTIFICATIONS` - Notification permissions (Android 13+)
-- `SCHEDULE_EXACT_ALARM` - Precise alarm scheduling
-- `RECORD_AUDIO`, `CAMERA` - For recording features
-- `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` - File management
-
-## 🧪 Testing
-
-- **Unit Tests**: `app/src/test/java/` (JUnit, Robolectric)
-- **Instrumented Tests**: `app/src/androidTest/java/` (Espresso, JUnit)
-
-## 📦 Build & Run
-
-1. Open the project in Android Studio
-2. Sync Gradle dependencies
-3. Build and run on an Android device or emulator
-
-## 🔄 Version History
-
-- **v1.1.2** (Current): Latest stable release with updated target SDK and bug fixes
-- See the **Changelog** feature within the app for detailed release notes
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to open issues or submit pull requests.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-*Built with ❤️ using Android Jetpack components*
+See the in-app **Changelog** page for detailed release notes.

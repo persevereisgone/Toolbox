@@ -1,15 +1,39 @@
-*.iml
-.gradle
+# Gradle and Android build outputs
+.gradle/
+**/build/
+/app/release/
 /local.properties
-/.idea/caches
-/.idea/libraries
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio local state; keep shareable project configuration tracked
+/.idea/caches/
+/.idea/libraries/
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
+/.idea/bookmarks.json
+*.iml
+
+# Local IDE and operating-system files
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
+
+# Generated packages, logs, temporary files, and crash dumps
+*.apk
+*.aab
+*.class
+*.log
+*.tmp
+*.hprof
+*.jks
+*.keystore
+
+# Python-generated caches
+__pycache__/
+*.py[cod]
+.pytest_cache/

@@ -42,6 +42,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.ui.home.HomeFragment;
@@ -51,16 +52,34 @@ import Yu.code.toolbox.Utils.DialogUtils;
 class StatisticsSet {
     private String name;
     private List<StatisticsItem> items;
+    /** Stable cloud identity; null on data created before sync existed. */
+    private String syncId;
+    private long updatedAt;
+    private boolean dirty;
 
     public StatisticsSet(String name) {
         this.name = name;
         this.items = new ArrayList<>();
+        this.syncId = UUID.randomUUID().toString();
+        this.updatedAt = System.currentTimeMillis();
+        this.dirty = true;
     }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public List<StatisticsItem> getItems() { return items; }
     public void setItems(List<StatisticsItem> items) { this.items = items; }
+    public String getSyncId() { return syncId; }
+    public void setSyncId(String syncId) { this.syncId = syncId; }
+    public long getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
+    public boolean isDirty() { return dirty; }
+    public void setDirty(boolean dirty) { this.dirty = dirty; }
+
+    public void touch() {
+        this.updatedAt = System.currentTimeMillis();
+        this.dirty = true;
+    }
 }
 
 public class StatisticsManager {
@@ -761,6 +780,10 @@ public class StatisticsManager {
 
     /** 组列表 + 当前组名一次提交 */
     private void persist() {
+        StatisticsSet currentSet = getCurrentSet();
+        if (currentSet != null) {
+            currentSet.touch();
+        }
         prefs.edit()
                 .putString(KEY_STATISTICS_SETS, gson.toJson(statisticsSets))
                 .putString(KEY_CURRENT_SET, currentSetName)

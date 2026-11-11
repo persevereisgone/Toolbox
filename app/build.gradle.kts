@@ -4,14 +4,18 @@ plugins {
 
 android {
     namespace = "Yu.code.toolbox"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "Yu.code.toolbox"
         minSdk = 30
-        targetSdk = 34
-        versionCode = 123
-        versionName = "1.3.1"
+        targetSdk = 36
+        versionCode = 124
+        versionName = "1.4.0"
+
+        val apiBaseUrl = (project.findProperty("TOOLBOX_API_BASE_URL") as String?)
+            ?: "https://muyuns.top/toolbox/api/v1"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -19,6 +23,7 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED") }
         }
     }
 
@@ -37,6 +42,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
     
     lint {
@@ -63,4 +69,10 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+}
+
+// HttpURLConnection rejects PATCH; CloudApiClient sets the method by
+// reflection, which needs java.net opened to the unit-test JVM.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
 }

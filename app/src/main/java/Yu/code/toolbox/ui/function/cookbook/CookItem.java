@@ -1,5 +1,7 @@
 package Yu.code.toolbox.ui.function.cookbook;
 
+import java.util.UUID;
+
 /**
  * 菜品实体类
  */
@@ -14,7 +16,15 @@ public class CookItem {
     private boolean favorite;
     private int useCount;
 
+    /** Stable cloud identity; null for data created before sync existed. */
+    private String syncId;
+    private long updatedAt;
+    private boolean dirty;
+
     public CookItem() {
+        this.syncId = UUID.randomUUID().toString();
+        this.updatedAt = System.currentTimeMillis();
+        this.dirty = true;
     }
 
     public CookItem(int id, String name, String ingredients, String seasonings, String steps, String category) {
@@ -24,6 +34,9 @@ public class CookItem {
         this.seasonings = seasonings;
         this.steps = steps;
         this.category = category;
+        this.syncId = UUID.randomUUID().toString();
+        this.updatedAt = System.currentTimeMillis();
+        this.dirty = true;
     }
 
     public int getId() { return id; }
@@ -44,6 +57,18 @@ public class CookItem {
     public void setFavorite(boolean favorite) { this.favorite = favorite; }
     public int getUseCount() { return useCount; }
     public void setUseCount(int useCount) { this.useCount = useCount; }
+
+    public String getSyncId() { return syncId; }
+    public void setSyncId(String syncId) { this.syncId = syncId; }
+    public long getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
+    public boolean isDirty() { return dirty; }
+    public void setDirty(boolean dirty) { this.dirty = dirty; }
+
+    public void touch() {
+        this.updatedAt = System.currentTimeMillis();
+        this.dirty = true;
+    }
 
     public String[] getIngredientArray() {
         if (ingredients == null || ingredients.isEmpty()) {

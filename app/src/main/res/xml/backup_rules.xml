@@ -6,8 +6,6 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- Never back up OAuth-style cloud tokens. Todo/prefs data remains included. -->
+    <exclude domain="sharedpref" path="cloud_session.xml" />
 </full-backup-content>

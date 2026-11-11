@@ -13,8 +13,11 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import Yu.code.toolbox.R;
+import Yu.code.toolbox.sync.AppContentRepository;
+import Yu.code.toolbox.sync.CloudApiClient;
 
 public class ChangelogManager {
     private final Context context;
@@ -26,30 +29,69 @@ public class ChangelogManager {
         this.rootView = rootView;
         this.changelogContainer = rootView.findViewById(R.id.ll_changelog_container);
         renderChangelogEntries();
+        refreshFromServer();
     }
 
     private void renderChangelogEntries() {
+        JSONArray entries = loadCachedEntries();
+        if (entries.length() == 0) {
+            try {
+                entries = loadEntriesFromRaw();
+            } catch (Exception ignored) {
+                entries = new JSONArray();
+            }
+        }
+        renderEntries(entries);
+    }
+
+    private void renderEntries(JSONArray entries) {
         changelogContainer.removeAllViews();
-        try {
-            JSONArray entries = loadEntriesFromRaw();
-            if (entries.length() == 0) {
-                addFallbackEntry("暂无更新日志", "当前没有可展示的版本记录。");
-                return;
-            }
+        if (entries.length() == 0) {
+            addFallbackEntry("暂无更新日志", "当前没有可展示的版本记录。");
+            return;
+        }
 
-            // 仅展示当前版本（默认取第一条）
-            changelogContainer.addView(createEntryView(entries.getJSONObject(0)));
+        // 仅展示当前版本（默认取第一条）
+        changelogContainer.addView(createEntryView(entries.optJSONObject(0)));
 
-            // 历史版本折叠区域
-            if (entries.length() > 1) {
-                addHistorySection(entries);
-            }
-        } catch (Exception e) {
-            addFallbackEntry("更新日志加载失败", "请检查 changelog_entries.json 格式是否正确。");
+        // 历史版本折叠区域
+        if (entries.length() > 1) {
+            addHistorySection(entries);
         }
     }
 
-    private void addHistorySection(JSONArray entries) throws Exception {
+    private void refreshFromServer() {
+        AppContentRepository.refreshChangelog(context, false, (entries, refreshed) -> {
+            if (!refreshed || entries.isEmpty() || !rootView.isAttachedToWindow()) return;
+            renderEntries(toJson(entries));
+        });
+    }
+
+    private JSONArray loadCachedEntries() {
+        try {
+            return toJson(AppContentRepository.getCachedChangelog(context));
+        } catch (RuntimeException ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private JSONArray toJson(List<CloudApiClient.ChangelogEntry> entries) {
+        JSONArray array = new JSONArray();
+        for (CloudApiClient.ChangelogEntry entry : entries) {
+            try {
+                JSONObject item = new JSONObject();
+                String version = entry.version == null ? "" : entry.version;
+                if (version.isEmpty() && entry.title != null) version = entry.title;
+                item.put("version", version);
+                item.put("content", entry.content == null ? "" : entry.content);
+                array.put(item);
+            } catch (Exception ignored) {
+            }
+        }
+        return array;
+    }
+
+    private void addHistorySection(JSONArray entries) {
         LinearLayout historyCard = new LinearLayout(context);
         historyCard.setOrientation(LinearLayout.VERTICAL);
         historyCard.setBackgroundResource(R.drawable.app_card_bg);
@@ -90,7 +132,7 @@ public class ChangelogManager {
         historyContainer.setLayoutParams(historyParams);
 
         for (int i = 1; i < entries.length(); i++) {
-            historyContainer.addView(createEntryView(entries.getJSONObject(i)));
+            historyContainer.addView(createEntryView(entries.optJSONObject(i)));
         }
 
         toggle.setOnClickListener(v -> {
@@ -109,8 +151,8 @@ public class ChangelogManager {
         View itemView = LayoutInflater.from(context).inflate(R.layout.item_changelog_entry, changelogContainer, false);
         TextView tvVersion = itemView.findViewById(R.id.tv_changelog_version);
         TextView tvContent = itemView.findViewById(R.id.tv_changelog_content);
-        tvVersion.setText(entry.optString("version", ""));
-        tvContent.setText(entry.optString("content", ""));
+        tvVersion.setText(entry == null ? "" : entry.optString("version", ""));
+        tvContent.setText(entry == null ? "" : entry.optString("content", ""));
         return itemView;
     }
 

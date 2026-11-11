@@ -10,7 +10,11 @@ import android.widget.ImageView;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -84,6 +88,15 @@ public final class CookbookImageLoader {
     }
 
     private static Bitmap decodeOnce(Context context, String imagePath, BitmapFactory.Options options) throws Exception {
+        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+            File cached = remoteCacheFile(context, imagePath);
+            if (!cached.exists()) {
+                download(imagePath, cached);
+            }
+            try (InputStream is = new FileInputStream(cached)) {
+                return BitmapFactory.decodeStream(is, null, options);
+            }
+        }
         File file = new File(imagePath);
         if (file.exists()) {
             try (InputStream is = new FileInputStream(file)) {
@@ -96,6 +109,45 @@ public final class CookbookImageLoader {
                 return null;
             }
             return BitmapFactory.decodeStream(is, null, options);
+        }
+    }
+
+    private static File remoteCacheFile(Context context, String url) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-1");
+        byte[] hash = digest.digest(url.getBytes("UTF-8"));
+        StringBuilder name = new StringBuilder();
+        for (byte value : hash) name.append(String.format("%02x", value));
+        File dir = new File(context.getCacheDir(), "cookbook_covers");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, name + ".img");
+    }
+
+    private static void download(String imageUrl, File target) throws Exception {
+        HttpURLConnection connection = null;
+        File temp = new File(target.getParentFile(), target.getName() + ".tmp");
+        try {
+            connection = (HttpURLConnection) new URL(imageUrl).openConnection();
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(30000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("User-Agent", "Toolbox-Android/1.3.1");
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) throw new IllegalStateException("HTTP " + status);
+            long total = 0;
+            try (InputStream input = connection.getInputStream();
+                 FileOutputStream output = new FileOutputStream(temp)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    total += read;
+                    if (total > 8 * 1024 * 1024) throw new IllegalStateException("image too large");
+                    output.write(buffer, 0, read);
+                }
+            }
+            if (!temp.renameTo(target)) throw new IllegalStateException("cannot cache image");
+        } finally {
+            if (connection != null) connection.disconnect();
+            if (temp.exists()) temp.delete();
         }
     }
 

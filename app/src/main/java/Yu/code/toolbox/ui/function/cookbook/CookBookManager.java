@@ -72,6 +72,7 @@ public class CookBookManager {
     public int addCookbook(CookItem cookbook) {
         List<CookItem> cookbooks = getAllCookbooks();
         cookbook.setId(nextId++);
+        cookbook.touch();
         cookbooks.add(cookbook);
         saveCookbooks(cookbooks);
         return cookbook.getId();
@@ -88,6 +89,7 @@ public class CookBookManager {
                 continue;
             }
             item.setId(nextId++);
+            item.touch();
             cookbooks.add(item);
             addedCount++;
         }
@@ -103,6 +105,7 @@ public class CookBookManager {
         for (CookItem item : cookbooks) {
             if (item.getId() == updatedCookbook.getId()) {
                 copyCookbookFields(updatedCookbook, item);
+                item.touch();
                 found = true;
                 break;
             }
@@ -265,6 +268,7 @@ public class CookBookManager {
         for (CookItem item : cookbooks) {
             if (item != null && from.equals(item.getCategory())) {
                 item.setCategory(to);
+                item.touch();
                 changed = true;
             }
         }
@@ -360,6 +364,7 @@ public class CookBookManager {
         for (CookItem item : cookbooks) {
             if (item.getId() == cookbookId) {
                 item.setFavorite(!item.isFavorite());
+                item.touch();
                 saveCookbooks(cookbooks);
                 syncMenuItem(item);
                 return item.isFavorite();
@@ -373,6 +378,7 @@ public class CookBookManager {
         for (CookItem item : cookbooks) {
             if (item.getId() == cookbookId) {
                 item.setUseCount(item.getUseCount() + 1);
+                item.touch();
                 saveCookbooks(cookbooks);
                 syncMenuItem(item);
                 return;

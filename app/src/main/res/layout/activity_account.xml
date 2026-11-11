@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_bg">
+
+    <include
+        android:id="@+id/screen_login"
+        layout="@layout/screen_login" />
+
+    <include
+        android:id="@+id/screen_register"
+        layout="@layout/screen_register" />
+
+    <include
+        android:id="@+id/screen_center"
+        layout="@layout/screen_center" />
+
+    <include
+        android:id="@+id/screen_password"
+        layout="@layout/screen_password" />
+
+    <include
+        android:id="@+id/screen_devices"
+        layout="@layout/screen_devices" />
+
+    <include
+        android:id="@+id/screen_delete"
+        layout="@layout/screen_delete" />
+
+    <FrameLayout
+        android:id="@+id/sheet_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/sheet_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#990C1119" />
+
+        <include
+            android:id="@+id/sheet_policy"
+            layout="@layout/sheet_data_policy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/sheet_logout"
+            layout="@layout/sheet_logout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

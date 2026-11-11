@@ -77,7 +77,6 @@ public class FunctionFragment extends Fragment {
             int functionId = getArguments().getInt("function_id", -1);
             if (functionId != -1) {
                 showFunction(functionId);
-
                 if (functionId == R.layout.function_alarm
                         && getArguments().getBoolean("auto_time_sheet", false)
                         && alarmFunctionManager != null) {
@@ -86,7 +85,6 @@ public class FunctionFragment extends Fragment {
                         if (alarmFunctionManager != null) alarmFunctionManager.openTimeSheet();
                     }, 300);
                 }
-
                 if (functionId == R.layout.function_statistics) {
                     android.net.Uri importFileUri = getArguments().getParcelable("import_file_uri");
                     if (importFileUri != null && statisticsManager != null) {

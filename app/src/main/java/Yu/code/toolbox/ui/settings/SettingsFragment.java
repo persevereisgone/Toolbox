@@ -1,16 +1,10 @@
 package Yu.code.toolbox.ui.settings;
 
-import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,199 +12,148 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
+import java.util.Locale;
 
-import Yu.code.toolbox.R;
 import Yu.code.toolbox.databinding.FragmentSettingsBinding;
-import Yu.code.toolbox.Utils.DialogUtils;
 
+/**
+ * Device-level preferences.
+ *
+ * <p>Account, profile, sync and version information now live in the
+ * standalone account page and the "我的" tab, so this page only keeps
+ * settings that affect the app on this device.</p>
+ */
 public class SettingsFragment extends Fragment {
 
-    private static final int REQUEST_CODE_PICK_IMAGE = 1001;
-    private static final int REQUEST_CODE_TAKE_PHOTO = 1002;
-
     private FragmentSettingsBinding binding;
-    private UserProfileManager profileManager;
-    private File avatarFile;
 
+    @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
-
         binding = FragmentSettingsBinding.inflate(inflater, container, false);
-        View root = binding.getRoot();
-
-        profileManager = new UserProfileManager(requireContext());
-
-        initUserInfo();
-        initVersion();
         setupListeners();
-
-        return root;
-    }
-
-    private void initUserInfo() {
-        binding.textUsernameValue.setText(profileManager.getUserName());
-        binding.textBioValue.setText(profileManager.getUserBio());
-    }
-
-    private void initVersion() {
-        try {
-            PackageInfo packageInfo = requireContext().getPackageManager()
-                    .getPackageInfo(requireContext().getPackageName(), 0);
-            String versionName = packageInfo.versionName;
-            int versionCode = packageInfo.versionCode;
-            binding.textVersion.setText("v" + versionName);
-        } catch (PackageManager.NameNotFoundException e) {
-            binding.textVersion.setText("v1.0.0");
-        }
+        updateSummary();
+        return binding.getRoot();
     }
 
     private void setupListeners() {
-        binding.itemUsername.setOnClickListener(v -> {
-            showEditDialog("用户名", profileManager.getUserName(), (value) -> {
-                profileManager.setUserName(value);
-                binding.textUsernameValue.setText(value);
-            });
-        });
-
-        binding.itemBio.setOnClickListener(v -> {
-            showEditDialog("简介", profileManager.getUserBio(), (value) -> {
-                profileManager.setUserBio(value);
-                binding.textBioValue.setText(value);
-            });
-        });
-
-        binding.itemAvatar.setOnClickListener(v -> {
-            showAvatarDialog();
-        });
-
-        binding.itemBackup.setOnClickListener(v -> {
-            // TODO: 实现数据备份功能
-        });
-
-        binding.itemRestore.setOnClickListener(v -> {
-            // TODO: 实现数据恢复功能
-        });
-
-        binding.itemClearCache.setOnClickListener(v -> {
-            // TODO: 实现清除缓存功能
-        });
+        binding.itemTheme.setOnClickListener(v -> showThemeDialog());
+        binding.itemStartPage.setOnClickListener(v -> showStartPageDialog());
+        binding.itemClearCache.setOnClickListener(v -> confirmClearCache());
     }
 
-    private void showEditDialog(String title, String currentValue, OnValueChangedListener listener) {
-        DialogUtils.showInputDialog(requireContext(), title, "", currentValue, newValue -> {
-            if (!newValue.isEmpty()) {
-                listener.onChanged(newValue);
-            }
-        });
+    private void updateSummary() {
+        if (binding == null) return;
+        binding.textThemeValue.setText(SettingsPreferences.themeLabel(requireContext()));
+        binding.textStartPageValue.setText(SettingsPreferences.startPageLabel(requireContext()));
+        binding.textCacheSize.setText(formatSize(cacheSize()));
     }
 
-    private void showAvatarDialog() {
-        String[] options = {"从相册选择", "拍照", "使用默认头像"};
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("选择头像")
-                .setItems(options, (dialogInterface, which) -> {
-                    switch (which) {
-                        case 0:
-                            pickImageFromGallery();
-                            break;
-                        case 1:
-                            takePhoto();
-                            break;
-                        case 2:
-                            setDefaultAvatar();
-                            break;
-                    }
+    private void showThemeDialog() {
+        String[] labels = {"跟随系统", "浅色", "深色"};
+        int checked = SettingsPreferences.getThemeMode(requireContext());
+        new AlertDialog.Builder(requireContext())
+                .setTitle("主题外观")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    SettingsPreferences.setThemeMode(requireContext(), which);
                 })
-                .create();
-
-        dialog.show();
+                .setNegativeButton("取消", null)
+                .show();
     }
 
-    private void pickImageFromGallery() {
-        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        intent.setType("image/*");
-        startActivityForResult(intent, REQUEST_CODE_PICK_IMAGE);
+    private void showStartPageDialog() {
+        String[] labels = {"首页", "我的"};
+        int checked = SettingsPreferences.getStartPage(requireContext());
+        new AlertDialog.Builder(requireContext())
+                .setTitle("启动页面")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    SettingsPreferences.setStartPage(requireContext(), which);
+                    updateSummary();
+                    Toast.makeText(requireContext(), "下次启动时生效", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
-    private void takePhoto() {
-        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (intent.resolveActivity(requireContext().getPackageManager()) != null) {
-            // 创建临时文件保存照片
-            try {
-                avatarFile = createImageFile();
-                if (avatarFile != null) {
-                    intent.putExtra(MediaStore.EXTRA_OUTPUT, Uri.fromFile(avatarFile));
-                    startActivityForResult(intent, REQUEST_CODE_TAKE_PHOTO);
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
+    private void confirmClearCache() {
+        long size = cacheSize();
+        String message = size == 0
+                ? "当前没有可清理的缓存。"
+                : "将删除 " + formatSize(size) + " 的图片和临时文件，不影响账号与本机数据。";
+        new AlertDialog.Builder(requireContext())
+                .setTitle("清除缓存")
+                .setMessage(message)
+                .setPositiveButton("清除", (dialog, which) -> {
+                    clearCache();
+                    updateSummary();
+                    Toast.makeText(requireContext(), "缓存已清除", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private long cacheSize() {
+        long total = sizeOf(requireContext().getCacheDir());
+        File external = requireContext().getExternalCacheDir();
+        if (external != null) {
+            total += sizeOf(external);
+        }
+        return total;
+    }
+
+    private long sizeOf(@Nullable File file) {
+        if (file == null || !file.exists()) return 0;
+        if (file.isFile()) return file.length();
+        long total = 0;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                total += sizeOf(child);
             }
+        }
+        return total;
+    }
+
+    private void clearCache() {
+        deleteContents(requireContext().getCacheDir());
+        File external = requireContext().getExternalCacheDir();
+        if (external != null) {
+            deleteContents(external);
         }
     }
 
-    private File createImageFile() throws IOException {
-        String fileName = "avatar_" + System.currentTimeMillis();
-        File storageDir = requireContext().getFilesDir();
-        return File.createTempFile(fileName, ".jpg", storageDir);
-    }
-
-    private void setDefaultAvatar() {
-        profileManager.setUserAvatar("");
-    }
-
-    private void saveAvatar(Bitmap bitmap) {
-        try {
-            File avatarDir = new File(requireContext().getFilesDir(), "avatars");
-            if (!avatarDir.exists()) {
-                avatarDir.mkdirs();
+    private void deleteContents(@Nullable File directory) {
+        if (directory == null || !directory.exists()) return;
+        File[] children = directory.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                deleteContents(child);
             }
-            File avatarFile = new File(avatarDir, "avatar.jpg");
-            FileOutputStream fos = new FileOutputStream(avatarFile);
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos);
-            fos.flush();
-            fos.close();
-
-            profileManager.setUserAvatar(avatarFile.getAbsolutePath());
-        } catch (IOException e) {
-            e.printStackTrace();
+            //noinspection ResultOfMethodCallIgnored
+            child.delete();
         }
+    }
+
+    private String formatSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024) return String.format(Locale.getDefault(), "%.0f KB", kb);
+        double mb = kb / 1024.0;
+        return String.format(Locale.getDefault(), "%.1f MB", mb);
     }
 
     @Override
-    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == requireActivity().RESULT_OK) {
-            switch (requestCode) {
-                case REQUEST_CODE_PICK_IMAGE:
-                    if (data != null && data.getData() != null) {
-                        try {
-                            Bitmap bitmap = MediaStore.Images.Media.getBitmap(
-                                    requireContext().getContentResolver(), data.getData());
-                            saveAvatar(bitmap);
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                    break;
-                case REQUEST_CODE_TAKE_PHOTO:
-                    if (avatarFile != null && avatarFile.exists()) {
-                        Bitmap bitmap = BitmapFactory.decodeFile(avatarFile.getAbsolutePath());
-                        saveAvatar(bitmap);
-                    }
-                    break;
-            }
-        }
+    public void onResume() {
+        super.onResume();
+        updateSummary();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-    }
-
-    public interface OnValueChangedListener {
-        void onChanged(String value);
     }
 }

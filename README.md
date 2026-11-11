@@ -1,108 +1,121 @@
-# Toolbox 🛠️
+# Toolbox
 
-一个多功能 Android 实用工具应用程序，包含定时、录音、统计、娱乐等功能。
+Toolbox 是一款 Android 多功能工具应用，把计时、闹钟、待办、菜谱和物品统计集中在一个应用中，并提供对应的桌面小组件。
 
-![Android](https://img.shields.io/badge/API%2030-blue.svg) ![Java](https://img.shields.io/badge/语言-Java-orange.svg) ![版本](https://img.shields.io/badge/version-1.1.2-brightgreen.svg)
+![Android](https://img.shields.io/badge/Android-API%2030%2B-blue) ![Java](https://img.shields.io/badge/语言-Java%208-orange) ![Version](https://img.shields.io/badge/当前源码版本-1.4.0-brightgreen)
 
-## 📱 简介
+## 导航
 
-Toolbox 是一个功能全面的 Android 实用工具应用，将多种实用工具整合在一个应用中。应用采用现代化的 Material Design 设计，拥有导航抽屉和底部导航栏，方便用户快速访问不同功能模块。
+应用使用底部导航，在“主页”和“我的”之间切换。主页提供功能搜索、常用功能置顶、全部功能列表和更新日志入口；“我的”页面显示个人资料、应用版本，并可进入设置。
 
-## 🚀 功能特性
+## 正式功能
 
-### 核心功能
+| 功能 | 当前支持 |
+|---|---|
+| 计时器 | 使用快捷时长或自定义时长启动倒计时；到时可返回桌面，并可选择自动锁屏。倒计时可通过悬浮窗查看和取消。 |
+| 闹钟 | 设置指定时刻提醒或倒计时提醒；到时响铃并震动，也可延后五分钟再提醒。 |
+| 待办 | 新增、完成和筛选待办；支持滑动删除、清除已完成，以及撤销误删。 |
+| 菜谱 | 创建和编辑菜谱、管理分类、搜索和收藏；支持相册选图或拍照、裁剪封面、安排今日菜单、整理采购清单，并支持 CSV/ZIP 导入导出。 |
+| 物品统计 | 使用多个统计组记录物品和数量；支持搜索、排序、调整数量、批量操作及 CSV 导入导出。 |
+| 更新日志 | 查看当前版本和历史版本的更新内容；主页会提示尚未查看的新日志。 |
 
-| 功能 | 说明 |
-|------|------|
-| **定时返回** | 设置定时器，在指定时间后自动返回桌面（15-120分钟或自定义） |
-| **统计** | 查看数据统计，支持 CSV/Excel 文件导入 |
-| **录音机** | 音频录制功能 |
-| **转盘抽奖** | 互动抽奖轮盘，用于随机选择 |
-| **定时录屏** | 带定时功能的屏幕录制 |
-| **更新日志** | 版本变更记录，带有未读通知角标 |
-| **开发者入口** | 隐藏功能，通过点击开发者入口 5 次解锁测试区 |
+## 测试区
 
-### 附加模块
+录音机、转盘抽奖和定时录屏目前属于测试功能，不在主页默认功能列表中。快速连续点击主页顶部的 `TOOLBOX` 标记五次，可显示或隐藏测试区。
 
-- **画廊** - 图片浏览
-- **幻灯片放映** - 照片幻灯片播放效果
-- **设置** - 用户资料管理
+## 桌面小组件
 
-## 🧩 项目架构
+提供定时返回、闹钟、闹钟倒计时、待办清单和今日菜谱小组件。闹钟与倒计时组件包含标准和紧凑样式。
 
+## 个人资料与设置
+
+设置页现在只保留外观、启动页和清除缓存；账号、同步、更新日志和版本信息分别放在账号中心与“我的”页。
+
+## 账号与云同步
+
+“我的 → 设置 → 账号与同步”现在会打开独立的账号页，不再使用旧登录弹窗：
+
+- 登录、注册、服务器地址设置；
+- 首次登录或切换账号时选择数据策略：合并本机数据，或只使用云端数据；“只使用云端”会先备份本机数据，首次同步失败时自动恢复，避免断网丢数据；
+- 账号中心可编辑资料、修改密码、查看登录设备、调整同步策略、退出和注销；
+- 登录后同步待办、统计组、菜谱（含封面）、收藏和次数；闹钟仍只保存在本地；
+- 本地新增、编辑、完成、删除会推送；删除使用墓碑；回到前台最多每 5 分钟自动同步；
+- 退出当前设备会撤销服务端 refresh token；退出所有设备会撤销全部会话；
+- 注销会立即停用账号并撤销全部 token，当前版本不支持撤销注销；
+- 更新日志从服务端公开接口拉取并缓存；断网时显示上次缓存或内置记录；首页红点会在有更新内容时出现；
+- App 每 30 分钟最多检查一次服务端版本，`JobScheduler` 每小时在后台检查一次；发现新版本会发通知；
+- 普通更新可稍后处理，强制更新不可取消；点击更新后直接在 App 内下载 APK，校验包名与版本号后打开系统安装器，不再跳转浏览器下载；
+- Android 要求首次允许“安装未知应用”，系统安装确认页仍需用户点一次；普通应用无法静默安装。
+
+默认 API 地址为 `https://muyuns.top/toolbox/api/v1`；也可在构建时覆盖：
+
+```powershell
+.\gradlew.bat :app:assembleDebug -PTOOLBOX_API_BASE_URL=https://muyuns.top/toolbox/api/v1
 ```
-app/
-├── ui/
-│   ├── home/          # HomeFragment, HomeViewModel
-│   ├── gallery/       # GalleryFragment, GalleryViewModel
-│   ├── slideshow/     # SlideshowFragment, SlideshowViewModel
-│   ├── PanelGridAdapter # 功能面板网格适配器
-│   └── settings/      # SettingsFragment, UserProfileManager
-├── function/
-│   ├── time/          # 定时器和锁屏功能
-│   ├── lottery/       # 抽奖轮盘系统
-│   ├── recorder_photo/# 屏幕和音频录制
-│   ├── statistics/    # 数据统计模块
-│   └── changelog/     # 更新日志管理器
-└── MainActivity       # 主活动，含导航抽屉
+
+服务端与协议见 `D:\项目\ToolBox\服务器\docs\ANDROID_INTEGRATION.md`。
+
+## 权限说明
+
+网络权限用于账号登录和云同步。其余权限按功能使用：闹钟可能需要精准闹钟和通知权限；悬浮倒计时需要悬浮窗权限；自动锁屏需要设备管理员授权；拍照和录音分别需要相机、麦克风权限；录屏由 Android 系统授权。导入导出通过系统文件选择器选择文件。
+
+## 技术信息
+
+| 项目 | 配置 |
+|---|---|
+| 当前源码版本 | 1.4.0（`versionCode` 124） |
+| 最低 Android 版本 | Android 11（API 30） |
+| 目标 Android 版本 | Android 16（API 36）；Android 17 尚未验证 |
+| `compileSdk` / `targetSdk` | 36 / 36 |
+| 语言 | Java 8 |
+| 构建工具 | Gradle Wrapper 8.13、Android Gradle Plugin 8.11.1 |
+| 主要组件 | AndroidX Fragments、Navigation、Material Components、RecyclerView、Gson、Android Image Cropper |
+
+界面使用 Android Views 与 XML 布局。功能页面由 Fragment 导航承载，具体功能逻辑按模块组织；计时、闹钟和小组件使用 Android 系统服务与组件。
+
+## 项目结构
+
+```text
+app/src/main/java/Yu/code/toolbox/
+├── MainActivity.java
+├── ui/home/                 # 主页、常用功能和测试区
+├── ui/slideshow/            # “我的”页面
+├── ui/settings/             # 个人资料、设置和云端账号
+├── ui/function/             # 功能导航、菜谱和待办
+├── sync/                    # 账号、云同步 API 与待办同步引擎
+└── function/
+    ├── alarm/               # 闹钟及闹钟小组件
+    ├── time/                # 计时器、悬浮倒计时及组件
+    ├── statistics/          # 物品统计
+    ├── lottery/             # 测试区转盘抽奖
+    ├── recorder_photo/      # 测试区录屏
+    └── changelog/           # 更新日志
 ```
 
-### 关键技术
+## 构建与测试
 
-- **View Binding** - 类型安全的 UI 绑定
-- **Navigation Component** - 安全且结构化的导航
-- **ViewModel + LiveData** - 生命周期感知数据处理
-- **Foreground Services** - 用于倒计时悬浮窗和屏幕录制
-- **AlarmManager** - 用于精确计时和定时任务
-- **SharedPreferences** - 本地状态存储
+在 Android Studio 中打开项目并同步 Gradle 后，可使用 Gradle Wrapper 构建 Debug APK：
 
-## 🛠️ 技术规格
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
 
-| 项目 | 详情 |
-|------|------|
-| **最低 SDK** | API 30 (Android 11) |
-| **目标 SDK** | API 34 (Android 14) |
-| **语言** | Java 8 |
-| **构建系统** | Gradle |
-| **架构模式** | MVVM + Navigation Component |
+macOS / Linux:
 
-## 🔐 所需权限
+```bash
+./gradlew :app:assembleDebug
+```
 
-应用需要以下权限来支持各项功能：
+运行 JVM 单元测试：
 
-- `SYSTEM_ALERT_WINDOW` - 悬浮窗权限，用于倒计时显示
-- `FOREGROUND_SERVICE_*` - 前台服务权限（媒体投影、数据同步、麦克风）
-- `POST_NOTIFICATIONS` - 通知权限（Android 13+）
-- `SCHEDULE_EXACT_ALARM` - 精确闹钟调度
-- `RECORD_AUDIO`, `CAMERA` - 录制功能所需权限
-- `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` - 文件管理权限
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+```
 
-## 🧪 测试
+连接 Android 设备或模拟器后运行仪器测试：
 
-- **单元测试**: `app/src/test/java/` (JUnit, Robolectric)
-- **仪器测试**: `app/src/androidTest/java/` (Espresso, JUnit)
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
 
-## 📦 构建与运行
-
-1. 使用 Android Studio 打开项目
-2. 同步 Gradle 依赖
-3. 在 Android 设备或模拟器上构建并运行
-
-## 🔄 版本历史
-
-- **v1.1.2**（当前）：最新稳定版，已更新目标SDK并修复若干问题
-- 详见应用内的 **更新日志** 功能获取详细发布记录
-
-## 🤝 参与贡献
-
-欢迎提交 Issue 或 Pull Request！
-
-1. Fork 仓库
-2. 创建您的特性分支 (`git checkout -b feature/新功能`)
-3. 提交更改 (`git commit -m '添加新功能'`)
-4. 推送到分支 (`git push origin feature/新功能`)
-5. 提交 Pull Request
-
----
-
-*使用 Android Jetpack 组件精心打造*
+详细版本记录见应用内的“更新日志”页面。
