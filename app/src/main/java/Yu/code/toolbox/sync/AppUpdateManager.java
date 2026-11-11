@@ -37,6 +37,45 @@ public final class AppUpdateManager {
         check(activity, false);
     }
 
+    public interface CheckListener {
+        void onResult(String message);
+    }
+
+    /**
+     * Manual "check for updates" entry point. It bypasses the 30-minute
+     * throttle and the once-per-version prompt suppression, and always reports
+     * a result to the caller so the user gets feedback even when up to date.
+     */
+    public static void checkNow(Activity activity, CheckListener listener) {
+        if (activity == null || activity.isFinishing()) return;
+        Context appContext = activity.getApplicationContext();
+        SharedPreferences prefs = prefs(appContext);
+        long now = System.currentTimeMillis();
+        prefs.edit().putLong(KEY_LAST_CHECK_AT, now).apply();
+
+        AppContentRepository.checkVersion(appContext, BuildConfig.VERSION_CODE, info -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (info == null) {
+                if (listener != null) listener.onResult("检查更新失败，请检查网络后重试");
+                return;
+            }
+            if (!info.updateAvailable) {
+                if (listener != null) listener.onResult("当前已是最新版本");
+                return;
+            }
+            if (TextUtils.isEmpty(info.downloadUrl)) {
+                if (listener != null) listener.onResult("发现新版本，但下载地址暂未配置");
+                return;
+            }
+            prefs.edit()
+                    .putInt(KEY_LAST_PROMPTED_CODE, info.versionCode)
+                    .putLong(KEY_LAST_PROMPTED_AT, now)
+                    .apply();
+            if (listener != null) listener.onResult("发现新版本 " + info.versionName);
+            showDialog(activity, info);
+        });
+    }
+
     public static void check(Activity activity, boolean force) {
         if (activity == null || activity.isFinishing()) return;
         Context appContext = activity.getApplicationContext();

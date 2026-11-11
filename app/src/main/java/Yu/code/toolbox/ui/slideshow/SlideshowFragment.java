@@ -29,6 +29,7 @@ import Yu.code.toolbox.AccountActivity;
 import Yu.code.toolbox.BuildConfig;
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.databinding.FragmentSlideshowBinding;
+import Yu.code.toolbox.sync.AppUpdateManager;
 import Yu.code.toolbox.sync.CloudSession;
 import Yu.code.toolbox.sync.CloudSyncManager;
 import Yu.code.toolbox.ui.function.FunctionConstants;
@@ -157,6 +158,7 @@ public class SlideshowFragment extends Fragment {
         } catch (PackageManager.NameNotFoundException ignored) {
         }
         binding.mineVersion.setText("v" + version);
+        binding.mineUpdateValue.setText("v" + version);
         binding.mineFooter.setText("Toolbox " + version + " · 为每天的小事设计");
     }
 
@@ -181,7 +183,21 @@ public class SlideshowFragment extends Fragment {
                 Navigation.findNavController(v).navigate(R.id.nav_settings));
         binding.mineItemChangelog.setOnClickListener(v ->
                 openFunction(FunctionConstants.FUNCTION_CHANGELOG));
+        binding.mineItemCheckUpdate.setOnClickListener(v -> checkForUpdate());
         binding.mineItemAbout.setOnClickListener(v -> showAbout());
+    }
+
+    private void checkForUpdate() {
+        if (getActivity() == null) return;
+        Toast.makeText(requireContext(), "正在检查更新…", Toast.LENGTH_SHORT).show();
+        AppUpdateManager.checkNow(requireActivity(), message -> {
+            if (!isAdded()) return;
+            if (message != null && message.startsWith("发现新版本")) {
+                binding.mineUpdateValue.setText("可更新");
+                return;
+            }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+        });
     }
 
     private void openAccount() {

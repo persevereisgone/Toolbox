@@ -345,6 +345,52 @@
                 android:background="@color/app_divider" />
 
             <LinearLayout
+                android:id="@+id/mine_item_check_update"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="检查更新"
+                    android:src="@drawable/ic_update_notification"
+                    android:tint="@color/app_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="检查更新"
+                    android:textColor="@color/app_text_primary"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/mine_update_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="v1.4.1"
+                    android:textColor="@color/app_text_secondary"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_account_chevron" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="50dp"
+                android:background="@color/app_divider" />
+
+            <LinearLayout
                 android:id="@+id/mine_item_changelog"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
