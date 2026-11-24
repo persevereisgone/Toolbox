@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
+import android.content.Intent;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -44,6 +45,7 @@ import Yu.code.toolbox.sync.CloudSession;
 import Yu.code.toolbox.sync.CloudSyncManager;
 import Yu.code.toolbox.sync.SyncPolicyStore;
 import Yu.code.toolbox.sync.SyncStatusStore;
+import Yu.code.toolbox.ui.admin.AdminActivity;
 import Yu.code.toolbox.ui.settings.SettingsPreferences;
 import Yu.code.toolbox.ui.function.cookbook.CookBookManager;
 import Yu.code.toolbox.ui.function.todo.TodoManager;
@@ -332,6 +334,8 @@ public class AccountActivity extends AppCompatActivity {
         binding.screenCenter.centerSyncNow.setOnClickListener(v -> syncNow());
         binding.screenCenter.centerLogoutRow.setOnClickListener(v -> showLogoutSheet());
         binding.screenCenter.centerDeleteRow.setOnClickListener(v -> showDelete());
+        binding.screenCenter.centerAdminRow.setOnClickListener(v ->
+                startActivity(new Intent(this, AdminActivity.class)));
     }
 
     private void renderCenter() {
@@ -352,6 +356,8 @@ public class AccountActivity extends AppCompatActivity {
                 ? "最近失败：" + status.getLastError()
                 : pending.total() == 0 ? "云端同步已开启" : pending.summary());
         binding.screenCenter.centerPolicyValue.setText(policyLabel(policies.getPolicy()));
+        binding.screenCenter.centerAdminSection.setVisibility(
+                session.isAdmin() ? View.VISIBLE : View.GONE);
     }
 
     private String syncStatusText() {

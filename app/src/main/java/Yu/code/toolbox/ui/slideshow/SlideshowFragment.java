@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +16,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.NavOptions;
 import androidx.navigation.Navigation;
 
 import com.google.gson.JsonParser;
@@ -32,6 +32,7 @@ import Yu.code.toolbox.databinding.FragmentSlideshowBinding;
 import Yu.code.toolbox.sync.AppUpdateManager;
 import Yu.code.toolbox.sync.CloudSession;
 import Yu.code.toolbox.sync.CloudSyncManager;
+import Yu.code.toolbox.ui.common.PageTransitions;
 import Yu.code.toolbox.ui.function.FunctionConstants;
 import Yu.code.toolbox.ui.function.cookbook.CookBookManager;
 import Yu.code.toolbox.ui.function.todo.TodoManager;
@@ -160,6 +161,7 @@ public class SlideshowFragment extends Fragment {
         binding.mineVersion.setText("v" + version);
         binding.mineUpdateValue.setText("v" + version);
         binding.mineFooter.setText("Toolbox " + version + " · 为每天的小事设计");
+        binding.mineIcp.setText(R.string.app_filing_number);
     }
 
     private void setupClickListeners() {
@@ -185,6 +187,14 @@ public class SlideshowFragment extends Fragment {
                 openFunction(FunctionConstants.FUNCTION_CHANGELOG));
         binding.mineItemCheckUpdate.setOnClickListener(v -> checkForUpdate());
         binding.mineItemAbout.setOnClickListener(v -> showAbout());
+        binding.mineIcp.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://beian.miit.gov.cn/")));
+            } catch (Exception ignored) {
+                // 没有可用浏览器时保持纯文本展示。
+            }
+        });
     }
 
     private void checkForUpdate() {
@@ -230,11 +240,9 @@ public class SlideshowFragment extends Fragment {
     private void openFunction(int layoutId) {
         Bundle args = new Bundle();
         args.putInt("function_id", layoutId);
-        NavOptions options = new NavOptions.Builder()
-                .setEnterAnim(android.R.anim.slide_in_left)
-                .setExitAnim(android.R.anim.slide_out_right)
-                .build();
-        Navigation.findNavController(requireView()).navigate(R.id.nav_function, args, options);
+        PageTransitions.dimOutgoing(requireView());
+        Navigation.findNavController(requireView())
+                .navigate(R.id.nav_function, args, PageTransitions.pushOptions());
     }
 
     private void showAbout() {
@@ -243,7 +251,8 @@ public class SlideshowFragment extends Fragment {
                 .setTitle("关于 Toolbox")
                 .setMessage("版本 " + version + "\n\n"
                         + "一个安静、离线优先的随身工具箱。\n"
-                        + "待办、菜谱与统计可以在登录后同步到云端。")
+                        + "待办、菜谱与统计可以在登录后同步到云端。\n\n"
+                        + getString(R.string.app_filing_number))
                 .setPositiveButton("知道了", null)
                 .show();
     }

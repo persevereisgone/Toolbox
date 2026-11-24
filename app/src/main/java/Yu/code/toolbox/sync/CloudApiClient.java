@@ -52,6 +52,9 @@ public final class CloudApiClient {
         public boolean active = true;
         public String lastLoginAt;
         public String createdAt;
+        public boolean hasSchedule;
+        public boolean hasSharedSchedule;
+        public final List<String> features = new ArrayList<>();
     }
 
     public static final class DeviceInfo {
@@ -77,6 +80,9 @@ public final class CloudApiClient {
         public JsonObject payload;
         public boolean deleted;
         public String clientUpdatedAt;
+        public long baseRevision = -1L;
+
+        public void setBaseRevision(long value) { baseRevision = value; }
 
         public Change(String module, String clientId, JsonObject payload,
                       boolean deleted, String clientUpdatedAt) {
@@ -108,6 +114,7 @@ public final class CloudApiClient {
         public String module;
         public String status;
         public RemoteItem item;
+        public String errorCode;
     }
 
     public static final class PushResult {
@@ -175,6 +182,106 @@ public final class CloudApiClient {
     public UserProfile fetchMe(String baseUrl, String accessToken) throws IOException {
         String response = request("GET", baseUrl + "/auth/me", accessToken, null);
         return parseUser(JsonParser.parseString(response).getAsJsonObject());
+    }
+
+    /**
+     * Escape hatch for feature-specific endpoints (currently the admin
+     * console). Callers own URL construction and JSON parsing.
+     */
+    public String rawRequest(String baseUrl, String accessToken, String method, String path,
+                             String jsonBody) throws IOException {
+        return request(method, baseUrl + path, accessToken, jsonBody);
+    }
+
+    public JsonObject previewSchedule(String baseUrl, String accessToken, String text,
+                                      String month, String person) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("text", text);
+        if (month != null) body.addProperty("month", month);
+        if (person != null && !person.isEmpty()) body.addProperty("person", person);
+        String response = request("POST", baseUrl + "/schedule/import/preview", accessToken,
+                body.toString());
+        return JsonParser.parseString(response).getAsJsonObject();
+    }
+
+    public JsonObject commitSchedule(String baseUrl, String accessToken, String text,
+                                     String month, JsonArray persons, JsonObject revisions)
+            throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("text", text);
+        body.addProperty("month", month);
+        body.add("persons", persons);
+        body.add("base_revisions", revisions);
+        String response = request("POST", baseUrl + "/schedule/import/commit", accessToken,
+                body.toString());
+        return JsonParser.parseString(response).getAsJsonObject();
+    }
+
+    public JsonArray listSchedulePeople(String baseUrl, String accessToken) throws IOException {
+        JsonObject root = JsonParser.parseString(
+                request("GET", baseUrl + "/schedule/people", accessToken, null)).getAsJsonObject();
+        return root.has("people") && root.get("people").isJsonArray()
+                ? root.getAsJsonArray("people") : new JsonArray();
+    }
+
+    public JsonObject fetchScheduleProfile(String baseUrl, String accessToken) throws IOException {
+        return JsonParser.parseString(
+                request("GET", baseUrl + "/schedule/profile", accessToken, null)).getAsJsonObject();
+    }
+
+    public JsonObject putScheduleProfile(String baseUrl, String accessToken, String selfName,
+                                         JsonObject aliases) throws IOException {
+        JsonObject body = new JsonObject();
+        if (selfName == null || selfName.isEmpty()) body.add("self_name", null);
+        else body.addProperty("self_name", selfName);
+        body.add("aliases", aliases);
+        return JsonParser.parseString(
+                request("PUT", baseUrl + "/schedule/profile", accessToken, body.toString()))
+                .getAsJsonObject();
+    }
+
+    public JsonObject renameSchedulePerson(String baseUrl, String accessToken, String person,
+                                           String newName) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("new_name", newName);
+        String url = baseUrl + "/schedule/people/" + URLEncoder.encode(person, "UTF-8") + "/rename";
+        return JsonParser.parseString(request("POST", url, accessToken, body.toString()))
+                .getAsJsonObject();
+    }
+
+    public JsonObject deleteSchedulePerson(String baseUrl, String accessToken, String person)
+            throws IOException {
+        String url = baseUrl + "/schedule/people/" + URLEncoder.encode(person, "UTF-8");
+        return JsonParser.parseString(request("DELETE", url, accessToken, null)).getAsJsonObject();
+    }
+
+    public JsonObject saveScheduleMonth(String baseUrl, String accessToken, String month,
+                                        JsonObject payload, int baseRevision) throws IOException {
+        JsonObject body = new JsonObject();
+        body.add("payload", payload);
+        body.addProperty("base_revision", baseRevision);
+        String url = baseUrl + "/schedule/months/" + URLEncoder.encode(month, "UTF-8");
+        return JsonParser.parseString(request("PUT", url, accessToken, body.toString()))
+                .getAsJsonObject();
+    }
+
+    public JsonArray listSchedules(String baseUrl, String accessToken) throws IOException {
+        return JsonParser.parseString(request("GET", baseUrl + "/data/schedule", accessToken, null))
+                .getAsJsonArray();
+    }
+
+    public JsonArray listSharedSchedules(String baseUrl, String accessToken) throws IOException {
+        return JsonParser.parseString(request("GET", baseUrl + "/schedule/shared", accessToken, null))
+                .getAsJsonArray();
+    }
+
+    public JsonArray fetchSharedSchedule(String baseUrl, String accessToken, String ownerId,
+                                         String month) throws IOException {
+        String url = baseUrl + "/schedule/shared/" + URLEncoder.encode(ownerId, "UTF-8");
+        if (month != null && !month.isEmpty()) {
+            url += "?month=" + URLEncoder.encode(month, "UTF-8");
+        }
+        return JsonParser.parseString(request("GET", url, accessToken, null)).getAsJsonArray();
     }
 
     public UserProfile updateMe(String baseUrl, String accessToken, String displayName,
@@ -366,6 +473,12 @@ public final class CloudApiClient {
         return result;
     }
 
+    public void revokeSharedSchedule(String baseUrl, String accessToken, String shareId)
+            throws IOException {
+        request("DELETE", baseUrl + "/schedule/shares/" + URLEncoder.encode(shareId, "UTF-8"),
+                accessToken, null);
+    }
+
     public PushResult push(String baseUrl, String accessToken, String deviceId,
                            String deviceName, String appVersion, List<Change> changes)
             throws IOException {
@@ -382,6 +495,7 @@ public final class CloudApiClient {
             row.add("payload", change.payload);
             row.addProperty("deleted", change.deleted);
             row.addProperty("client_updated_at", change.clientUpdatedAt);
+            if (change.baseRevision >= 0) row.addProperty("base_revision", change.baseRevision);
             array.add(row);
         }
         body.add("changes", array);
@@ -400,6 +514,7 @@ public final class CloudApiClient {
                 item.clientId = string(row, "client_id");
                 item.module = string(row, "module");
                 item.status = string(row, "status");
+                item.errorCode = string(row, "error_code");
                 if (row.has("item") && !row.get("item").isJsonNull()) {
                     item.item = parseItem(row.getAsJsonObject("item"));
                 }
@@ -443,6 +558,16 @@ public final class CloudApiClient {
         user.active = !row.has("is_active") || row.get("is_active").getAsBoolean();
         user.lastLoginAt = string(row, "last_login_at");
         user.createdAt = string(row, "created_at");
+        if (row.has("features") && row.get("features").isJsonArray()) {
+            for (JsonElement feature : row.getAsJsonArray("features")) {
+                if (feature.isJsonPrimitive() && "schedule".equals(feature.getAsString())) {
+                    user.hasSchedule = true;
+                }
+                if (feature.isJsonPrimitive()) user.features.add(feature.getAsString());
+            }
+        }
+        user.hasSharedSchedule = row.has("has_shared_schedule")
+                && row.get("has_shared_schedule").getAsBoolean();
         return user;
     }
 
@@ -520,7 +645,20 @@ public final class CloudApiClient {
         try {
             JsonObject root = JsonParser.parseString(body).getAsJsonObject();
             JsonElement element = root.get("detail");
-            if (element != null && element.isJsonPrimitive()) {
+            if (element != null && element.isJsonObject()) {
+                JsonObject detailObject = element.getAsJsonObject();
+                String code = string(detailObject, "code");
+                if ("feature_not_granted".equals(code)) detail = "该功能尚未对当前账号开放";
+                else if ("schedule_not_shared".equals(code)) detail = "该班表未向当前账号共享";
+                else if ("schedule_revision_conflict".equals(code)) detail = "班表已在其他设备更新，请刷新后重试";
+                else if ("schedule_person_required".equals(code)) detail = "请选择班表所属人后重试";
+                else if ("schedule_person_invalid".equals(code)) detail = "人员名字不合法，请换一个";
+                else if ("schedule_person_exists".equals(code)) detail = "已存在同名人员，请换一个名字";
+                else if ("schedule_profile_invalid".equals(code)) detail = "姓名或别名配置不合法";
+                else if ("schedule_entry_duplicate".equals(code)) detail = "同一天存在重复的班次";
+                else if ("upgrade_required".equals(code)) detail = "请升级 Toolbox 到支持班表的版本";
+                else detail = string(detailObject, "message");
+            } else if (element != null && element.isJsonPrimitive()) {
                 detail = element.getAsString();
             } else if (element != null && element.isJsonArray() && element.getAsJsonArray().size() > 0) {
                 JsonObject first = element.getAsJsonArray().get(0).getAsJsonObject();

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToolBox 开屏动效 · 三版预览</title>
+<style>
+  :root{
+    --page-bg:#0a0d13;
+    --page-panel:#0e131b;
+    --page-ink:#edf2fb;
+    --page-muted:#7f8da3;
+    --page-line:rgba(154,178,214,.15);
+    --page-line-strong:rgba(154,178,214,.28);
+    --page-accent:#6f9bff;
+    --page-accent-soft:rgba(111,155,255,.12);
+    --sans:"Inter","SF Pro Display","Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular","Cascadia Code","Roboto Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--page-bg);
+    color:var(--page-ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    background-image:
+      linear-gradient(rgba(140,170,220,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(140,170,220,.045) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 45%,transparent 92%);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 45%,transparent 92%);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    background:
+      radial-gradient(900px 620px at 78% -8%,rgba(66,125,255,.13),transparent 62%),
+      radial-gradient(760px 540px at 0% 34%,rgba(117,103,255,.07),transparent 58%);
+  }
+  .wrap{position:relative;z-index:1;width:min(1480px,calc(100% - 72px));margin:0 auto}
+  button{font:inherit}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--page-accent);outline-offset:3px}
+
+  .site-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:22px 0;border-bottom:1px solid var(--page-line);
+    font:10px/1 var(--mono);letter-spacing:.13em;color:var(--page-muted);
+  }
+  .site-bar .brand{display:flex;align-items:center;gap:10px;color:var(--page-ink);font-weight:600}
+  .brand .dot{width:7px;height:7px;background:var(--page-accent);display:block;border-radius:2px;box-shadow:0 0 18px rgba(111,155,255,.7)}
+  .site-bar .meta{display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end}
+
+  .masthead{
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);
+    gap:56px;align-items:end;padding:74px 0 58px;
+  }
+  .eyebrow{
+    margin:0;font:10px/1 var(--mono);letter-spacing:.2em;color:var(--page-accent);
+    text-transform:uppercase;
+  }
+  h1{
+    margin:20px 0 0;max-width:880px;
+    font-size:clamp(48px,6.3vw,88px);line-height:.99;letter-spacing:-.06em;font-weight:800;
+  }
+  h1 span{color:var(--page-accent)}
+  .intro-side{padding-bottom:4px}
+  .lede{margin:0;max-width:470px;font-size:15px;line-height:1.95;color:var(--page-muted)}
+  .lede strong{color:var(--page-ink);font-weight:600}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px}
+  .segmented{
+    display:flex;gap:2px;padding:3px;border:1px solid var(--page-line);border-radius:999px;
+    background:rgba(255,255,255,.025);
+  }
+  .seg{
+    min-height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;
+    color:var(--page-muted);font:10px/1 var(--mono);letter-spacing:.08em;cursor:pointer;
+    transition:background .18s ease,color .18s ease;
+  }
+  .seg:hover{color:var(--page-ink)}
+  .seg.is-active{background:var(--page-ink);color:#0b0f15}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:44px;padding:0 16px;border:1px solid var(--page-line);border-radius:999px;
+    background:transparent;color:var(--page-ink);font-size:12px;cursor:pointer;
+    transition:border-color .18s ease,background .18s ease;
+  }
+  .btn:hover{border-color:var(--page-line-strong);background:rgba(255,255,255,.04)}
+  .btn svg{width:14px;height:14px;display:block}
+  .toolbar-note{width:100%;margin:2px 0 0;font:9px/1.6 var(--mono);letter-spacing:.04em;color:var(--page-muted)}
+  .toolbar-note strong{color:var(--page-ink);font-weight:500}
+
+  .concepts{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    border-top:1px solid var(--page-line);
+  }
+  .concept{padding:27px 26px 34px;min-width:0;border-bottom:1px solid var(--page-line)}
+  .concept + .concept{border-left:1px solid var(--page-line)}
+  .concept-head{display:flex;align-items:flex-start;gap:13px;min-height:124px}
+  .concept-index{
+    flex:0 0 auto;padding-top:6px;font:10px/1 var(--mono);letter-spacing:.08em;color:var(--page-accent);
+  }
+  .concept-title{flex:1;min-width:0}
+  .concept h2{
+    display:flex;align-items:baseline;gap:9px;margin:0;
+    font-size:24px;line-height:1.15;letter-spacing:-.025em;font-weight:700;
+  }
+  .concept h2 em{
+    font:9px/1 var(--mono);font-style:normal;letter-spacing:.18em;color:var(--page-muted);
+  }
+  .concept-title p{margin:9px 0 0;font-size:12px;line-height:1.85;color:var(--page-muted);max-width:330px}
+  .replay{
+    flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--page-line);
+    background:transparent;color:var(--page-muted);display:grid;place-items:center;cursor:pointer;
+    transition:color .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .replay:hover{color:var(--page-accent);border-color:rgba(111,155,255,.5);transform:rotate(-18deg)}
+  .replay svg{width:15px;height:15px;display:block}
+
+  .stage{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    min-height:688px;margin:4px -6px 0;isolation:isolate;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background-image:radial-gradient(rgba(151,177,218,.22) .7px,transparent .8px);
+    background-size:18px 18px;
+    mask-image:radial-gradient(ellipse at 50% 48%,#000 12%,transparent 72%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 48%,#000 12%,transparent 72%);
+    opacity:.45;
+  }
+  .stage-caption{
+    position:absolute;right:8px;bottom:6px;
+    font:8px/1 var(--mono);letter-spacing:.08em;color:rgba(127,141,163,.65);
+  }
+
+  .phone{
+    position:relative;width:min(300px,82vw);aspect-ratio:9/19.2;padding:7px;
+    border-radius:42px;
+    background:linear-gradient(152deg,#3c4a60 0%,#171e2a 34%,#090c12 100%);
+    box-shadow:
+      0 50px 90px -36px rgba(0,0,0,.95),
+      0 0 0 1px rgba(255,255,255,.13),
+      inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .phone::after{
+    content:"";position:absolute;top:15px;left:50%;width:5px;height:5px;margin-left:-2.5px;
+    border-radius:50%;background:#06090e;box-shadow:0 0 0 1px rgba(255,255,255,.06);z-index:12;
+  }
+  .screen{
+    --bg:#f3f7fc;--ink:#1a1c1e;--muted:#6a6a6a;--accent:#427dff;--accent-2:#7567ff;
+    --line:rgba(22,42,72,.10);--line-strong:rgba(22,42,72,.28);
+    --surface:#ffffff;--surface-alt:#eef3fb;--accent-soft:#eaf1ff;
+    --glow:rgba(66,125,255,.20);
+    position:relative;width:100%;height:100%;overflow:hidden;border-radius:35px;
+    background:var(--bg);color:var(--ink);
+    transition:background-color .35s ease,color .35s ease;
+  }
+  .screen[data-screen-theme="dark"]{
+    --bg:#12161f;--ink:#e6e1e5;--muted:#8c98ae;--accent:#7ba3ff;--accent-2:#9d8fff;
+    --line:rgba(198,218,255,.10);--line-strong:rgba(198,218,255,.32);
+    --surface:#1b2538;--surface-alt:#22304a;--accent-soft:#2a3a5c;
+    --glow:rgba(91,138,255,.24);
+  }
+  .statusbar{
+    position:absolute;top:0;left:0;right:0;height:34px;padding:11px 19px 0;
+    display:flex;align-items:center;justify-content:space-between;
+    font:9px/1 var(--mono);letter-spacing:.02em;color:var(--ink);opacity:.5;z-index:10;
+  }
+  .status-right{display:flex;align-items:center;gap:7px}
+  .battery{position:relative;display:inline-block;width:16px;height:7px;border:1px solid currentColor;border-radius:2px}
+  .battery::before{content:"";position:absolute;inset:1px 4px 1px 1px;background:currentColor;border-radius:1px}
+  .battery::after{content:"";position:absolute;top:2px;right:-3px;width:2px;height:3px;background:currentColor;border-radius:0 1px 1px 0}
+
+  /* ---------- A · SNAP ---------- */
+  .a-glow{
+    position:absolute;left:50%;top:46%;width:310px;height:310px;
+    transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle,var(--glow) 0%,transparent 66%);
+    filter:blur(10px);opacity:0;
+  }
+  .a-content{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding-bottom:34px;
+  }
+  .a-word-wrap{position:relative;padding-bottom:8px}
+  .a-word{
+    display:flex;align-items:flex-end;justify-content:center;
+    font-size:52px;line-height:1;font-weight:800;letter-spacing:-.055em;color:var(--ink);
+  }
+  .a-letter{display:inline-block;opacity:0;transform-origin:50% 100%;will-change:transform,opacity}
+  .a-bench{
+    position:absolute;left:50%;bottom:0;width:218px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--line-strong) 14%,var(--line-strong) 86%,transparent);
+    transform:translateX(-50%) scaleX(0);transform-origin:center;
+  }
+  .a-rule{
+    width:56px;height:2px;margin-top:17px;border-radius:2px;background:var(--accent);
+    transform:scaleX(0);transform-origin:center;
+  }
+  .a-tag{
+    margin-top:16px;font-size:12px;line-height:1.6;letter-spacing:.13em;color:var(--muted);
+    opacity:0;white-space:nowrap;
+  }
+  .is-running .a-glow{animation:a-bloom 900ms cubic-bezier(.2,.7,.2,1) 40ms both}
+  .is-running .a-bench{animation:a-bench 460ms cubic-bezier(.2,.8,.2,1) 50ms both}
+  .is-running .a-letter{animation:a-letter 360ms cubic-bezier(.22,.9,.25,1.12) both;animation-delay:calc(150ms + var(--i) * 30ms)}
+  .is-running .a-rule{animation:a-rule 280ms cubic-bezier(.2,.8,.2,1) 500ms both}
+  .is-running .a-tag{animation:a-fade 260ms ease-out 680ms both}
+
+  @keyframes a-bloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes a-bench{0%{transform:translateX(-50%) scaleX(0)}100%{transform:translateX(-50%) scaleX(1)}}
+  @keyframes a-letter{
+    0%{opacity:0;transform:translateY(26px) scale(.92)}
+    58%{opacity:1}
+    78%{transform:translateY(-2px) scale(1.008)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes a-rule{0%{opacity:0;transform:scaleX(0)}100%{opacity:1;transform:scaleX(1)}}
+  @keyframes a-fade{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+
+  /* ---------- B · TAPE ---------- */
+  .b-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:36px 36px;opacity:.7;
+    mask-image:radial-gradient(ellipse at 38% 48%,#000 8%,transparent 82%);
+    -webkit-mask-image:radial-gradient(ellipse at 38% 48%,#000 8%,transparent 82%);
+  }
+  .b-cross{position:absolute;top:48px;right:20px;width:12px;height:12px;opacity:.3}
+  .b-cross::before,.b-cross::after{content:"";position:absolute;background:var(--muted)}
+  .b-cross::before{left:5px;top:0;width:1px;height:12px}
+  .b-cross::after{left:0;top:5px;width:12px;height:1px}
+  .b-content{
+    position:absolute;left:27px;right:27px;top:50%;transform:translateY(-50%);
+  }
+  .b-kicker{
+    display:flex;align-items:center;gap:8px;opacity:0;
+    font:9px/1 var(--mono);letter-spacing:.18em;color:var(--muted);white-space:nowrap;
+  }
+  .b-kicker i{display:block;width:6px;height:6px;border-radius:1px;background:var(--accent)}
+  .b-word{
+    display:flex;align-items:flex-end;margin-top:14px;
+    font-size:47px;line-height:1;font-weight:800;letter-spacing:-.055em;color:var(--ink);
+  }
+  .b-letter{display:inline-block;transform-origin:50% 100%;opacity:0;will-change:transform,opacity}
+  .b-tape{
+    position:relative;height:24px;margin-top:9px;border-top:1px solid var(--line-strong);
+    clip-path:inset(0 100% 0 0);
+  }
+  .b-tape::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:10px;opacity:.95;
+    background:repeating-linear-gradient(90deg,var(--line-strong) 0 1px,transparent 1px 9px);
+  }
+  .b-tape::after{
+    content:"";position:absolute;right:0;top:-3px;width:7px;height:7px;
+    border-radius:1px;background:var(--accent);
+  }
+  .b-tag{
+    display:flex;align-items:center;gap:10px;margin-top:20px;opacity:0;
+    font-size:12px;line-height:1.5;letter-spacing:.06em;color:var(--ink);
+  }
+  .b-tag::before{content:"";flex:0 0 auto;width:24px;height:1px;background:var(--line-strong)}
+  .is-running .b-kicker{animation:b-fade 260ms ease-out 30ms both}
+  .is-running .b-letter{animation:b-stamp 230ms cubic-bezier(.18,.89,.32,1.24) both;animation-delay:calc(200ms + var(--i) * 28ms)}
+  .is-running .b-tape{animation:b-tape 520ms cubic-bezier(.2,.8,.2,1) 90ms both}
+  .is-running .b-tag{animation:b-fade 260ms ease-out 640ms both}
+
+  @keyframes b-fade{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+  @keyframes b-stamp{
+    0%{opacity:0;transform:translateY(-16px) scale(1.16)}
+    58%{opacity:1;transform:translateY(1px) scale(.986)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes b-tape{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+
+  /* ---------- C · HALO ---------- */
+  .c-glow{
+    position:absolute;left:50%;top:50%;width:330px;height:330px;border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle,var(--glow) 0%,transparent 63%);
+    filter:blur(8px);opacity:0;
+  }
+  .c-lockup{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding-bottom:14px;
+  }
+  .c-ring-wrap{position:relative;width:238px;height:238px;display:grid;place-items:center}
+  .c-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .c-track{fill:none;stroke:var(--line);stroke-width:1;opacity:.8}
+  .c-arc{
+    fill:none;stroke:url(#haloGrad);stroke-width:1.7;stroke-linecap:round;
+    stroke-dasharray:653.45;stroke-dashoffset:653.45;
+  }
+  .stop-a{stop-color:#427dff}
+  .stop-b{stop-color:#7567ff}
+  .stop-c{stop-color:#8ec5ff}
+  .screen[data-screen-theme="dark"] .stop-a{stop-color:#7ba3ff}
+  .screen[data-screen-theme="dark"] .stop-b{stop-color:#9d8fff}
+  .screen[data-screen-theme="dark"] .stop-c{stop-color:#b9dcff}
+  .c-mask{
+    position:relative;width:100%;height:100%;display:grid;place-items:center;
+    clip-path:circle(0px at 50% 50%);
+  }
+  .c-word{
+    font-size:43px;line-height:1;font-weight:800;letter-spacing:-.05em;color:var(--ink);
+    white-space:nowrap;opacity:.4;transform:scale(.96);
+  }
+  .c-tag{
+    margin-top:0;opacity:0;
+    font:9px/1.4 var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--muted);
+    white-space:nowrap;
+  }
+  .is-running .c-glow{animation:c-bloom 900ms ease-out 80ms both}
+  .is-running .c-arc{animation:c-draw 720ms cubic-bezier(.3,.1,.2,1) 130ms both}
+  .is-running .c-mask{animation:c-wipe 700ms cubic-bezier(.2,.8,.2,1) 170ms both}
+  .is-running .c-word{animation:c-word 620ms cubic-bezier(.2,.8,.2,1) 210ms both}
+  .is-running .c-tag{animation:c-fade 300ms ease-out 800ms both}
+
+  @keyframes c-bloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.78)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes c-draw{0%{stroke-dashoffset:653.45}100%{stroke-dashoffset:0}}
+  @keyframes c-wipe{0%{clip-path:circle(0px at 50% 50%)}100%{clip-path:circle(155px at 50% 50%)}}
+  @keyframes c-word{0%{opacity:.4;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+  @keyframes c-fade{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+
+  /* ---------- shared exit · portal ---------- */
+  .home-reveal{
+    --portal-x:50%;--portal-y:12%;
+    position:absolute;inset:0;z-index:6;overflow:hidden;
+    background:var(--bg);
+    clip-path:circle(0px at var(--portal-x) var(--portal-y));
+    pointer-events:none;will-change:clip-path;
+  }
+  .screen-b .home-reveal{--portal-x:50%;--portal-y:12%}
+  .screen-c .home-reveal{--portal-x:50%;--portal-y:12%}
+  .portal-edge{
+    --portal-x:50%;--portal-y:12%;
+    position:absolute;left:var(--portal-x);top:var(--portal-y);z-index:7;
+    width:0;height:0;border-radius:50%;border:1px solid var(--accent);
+    transform:translate(-50%,-50%);opacity:0;pointer-events:none;
+    box-shadow:0 0 18px rgba(66,125,255,.18);
+  }
+  .screen-b .portal-edge{--portal-x:50%;--portal-y:12%}
+  .screen-c .portal-edge{--portal-x:50%;--portal-y:12%}
+  .screen.has-reveal.is-running .home-reveal{animation:portal-open 560ms cubic-bezier(.4,0,.2,1) 1220ms both}
+  .screen.has-reveal.is-running .portal-edge{animation:portal-edge 560ms cubic-bezier(.4,0,.2,1) 1220ms both}
+  @keyframes portal-open{
+    0%{clip-path:circle(0px at var(--portal-x) var(--portal-y));animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    32%{clip-path:circle(178px at var(--portal-x) var(--portal-y));animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    100%{clip-path:circle(700px at var(--portal-x) var(--portal-y))}
+  }
+  @keyframes portal-edge{
+    0%{width:0;height:0;opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    18%{opacity:.55}
+    32%{width:356px;height:356px;opacity:.5;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    70%{opacity:.35}
+    100%{width:1400px;height:1400px;opacity:0}
+  }
+
+  .home-mock{
+    position:absolute;inset:0;padding:48px 16px 14px;
+    display:flex;flex-direction:column;
+    background:radial-gradient(220px 170px at 82% 0%,var(--glow),transparent 72%),var(--bg);
+    color:var(--ink);
+  }
+  .home-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .home-brand{
+    display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    background:#101318;color:#fff;font-size:7px;line-height:1;font-weight:700;letter-spacing:.02em;
+  }
+  .home-changelog{
+    display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);font-size:7px;line-height:1;font-weight:700;
+  }
+  .home-title{
+    margin-top:14px;font-size:19px;line-height:1.15;font-weight:800;letter-spacing:-.05em;
+    white-space:nowrap;
+  }
+  .home-sub{margin-top:5px;font-size:8px;line-height:1.5;color:var(--muted);white-space:nowrap}
+  .home-search{
+    display:flex;align-items:center;gap:6px;height:30px;margin-top:11px;padding:0 10px;
+    border:1px solid var(--line);border-radius:9px;background:var(--surface);
+    color:var(--muted);font-size:8px;
+  }
+  .home-search svg{width:10px;height:10px;flex:0 0 auto}
+  .home-section{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+  .home-section strong{font-size:9px;font-weight:700}
+  .home-section span{font-size:7px;color:var(--muted)}
+  .home-list{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+  .home-row{
+    display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 8px;
+    border:1px solid var(--line);border-radius:9px;background:var(--surface);
+  }
+  .home-ic{
+    display:grid;place-items:center;flex:0 0 auto;width:22px;height:22px;border-radius:6px;
+    background:var(--soft);color:var(--tone);
+  }
+  .home-ic svg{width:12px;height:12px}
+  .screen[data-screen-theme="dark"] .home-ic{filter:brightness(1.22)}
+  .home-row-body{flex:1;min-width:0}
+  .home-row-body strong{display:block;font-size:8px;line-height:1.2;font-weight:600}
+  .home-row-body small{display:block;margin-top:2px;font-size:6.5px;line-height:1.2;color:var(--muted)}
+  .home-row > svg{width:8px;height:8px;flex:0 0 auto;color:var(--muted)}
+  .home-tip{
+    display:flex;flex-direction:column;gap:3px;margin-top:8px;padding:8px 10px;
+    border-radius:9px;background:#141b27;color:#fff;
+  }
+  .home-tip strong{font-size:7.5px;font-weight:600}
+  .home-tip span{font-size:6.5px;color:rgba(255,255,255,.62)}
+  .screen[data-screen-theme="dark"] .home-tip{background:#0b1018;border:1px solid var(--line)}
+  .btn.is-active{border-color:rgba(111,155,255,.58);background:var(--page-accent-soft);color:var(--page-ink)}
+
+  /* ---------- timeline / notes ---------- */
+  .timeline{margin-top:22px;padding-top:14px;border-top:1px solid var(--page-line)}
+  .timeline-head{
+    display:flex;justify-content:space-between;gap:12px;margin-bottom:11px;
+    font:9px/1 var(--mono);letter-spacing:.12em;color:var(--page-muted);text-transform:uppercase;
+  }
+  .bar-row{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
+  .bar-row > span{font-size:10px;line-height:1;color:var(--page-muted);white-space:nowrap}
+  .track{position:relative;height:5px;border-radius:3px;background:rgba(154,178,214,.10);overflow:hidden}
+  .track i{
+    position:absolute;top:0;bottom:0;left:var(--l);width:var(--w);border-radius:3px;
+    background:var(--c,var(--page-accent));
+  }
+  .scale{
+    display:flex;justify-content:space-between;margin:7px 0 0 56px;
+    font:8px/1 var(--mono);color:rgba(127,141,163,.7);
+  }
+  .note{margin:18px 0 0;font-size:12px;line-height:1.85;color:var(--page-muted)}
+  .note strong{color:var(--page-ink);font-weight:600}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+  .tag{
+    padding:5px 8px;border:1px solid var(--page-line);border-radius:4px;
+    font:9px/1 var(--mono);letter-spacing:.05em;color:var(--page-muted);
+  }
+
+  /* ---------- system spec ---------- */
+  .system{
+    display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);
+    gap:56px;padding:72px 0 78px;border-bottom:1px solid var(--page-line);
+  }
+  .system h2{margin:16px 0 0;font-size:clamp(30px,3.2vw,46px);line-height:1.15;letter-spacing:-.045em;font-weight:700}
+  .system-lede{margin:18px 0 0;max-width:380px;font-size:12px;line-height:1.9;color:var(--page-muted)}
+  .system-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+  .sys-item{padding:18px 0;border-top:1px solid var(--page-line)}
+  .sys-item span{font:9px/1 var(--mono);color:var(--page-accent)}
+  .sys-item h3{margin:10px 0 0;font-size:14px;line-height:1.5;font-weight:600;letter-spacing:-.01em}
+  .sys-item p{margin:7px 0 0;font-size:11px;line-height:1.85;color:var(--page-muted)}
+  .sys-item code{font:10px/1 var(--mono);color:var(--page-ink)}
+
+  .footer{
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:26px 0 36px;font:9px/1.7 var(--mono);letter-spacing:.05em;color:var(--page-muted);
+  }
+  .footer strong{color:var(--page-ink);font-weight:500}
+
+  .reveal{opacity:0;transform:translateY(14px);animation:rise .65s cubic-bezier(.2,.7,.2,1) forwards}
+  .masthead.reveal{animation-delay:.04s}
+  .concept:nth-child(1).reveal{animation-delay:.12s}
+  .concept:nth-child(2).reveal{animation-delay:.2s}
+  .concept:nth-child(3).reveal{animation-delay:.28s}
+  .system.reveal{animation-delay:.1s}
+  @keyframes rise{to{opacity:1;transform:translateY(0)}}
+
+  .screen.is-still *,.screen.is-still *::before,.screen.is-still *::after{
+    animation-duration:1ms !important;animation-delay:0ms !important;transition-duration:0ms !important;
+  }
+  html.still .reveal{animation:none;opacity:1;transform:none}
+
+  @media (max-width:1120px){
+    .wrap{width:min(100% - 44px,780px)}
+    .masthead{grid-template-columns:1fr;gap:30px;padding:54px 0 42px}
+    .intro-side{max-width:620px}
+    .toolbar{justify-content:flex-start}
+    .concepts{grid-template-columns:1fr}
+    .concept{padding:28px 0 38px}
+    .concept + .concept{border-left:0}
+    .concept-head{min-height:0;margin-bottom:8px}
+    .concept-title p{max-width:560px}
+    .stage{min-height:676px;justify-content:center}
+    .timeline,.note,.tags{max-width:560px}
+    .system{grid-template-columns:1fr;gap:34px;padding:54px 0 58px}
+    .system-grid{max-width:720px}
+  }
+  @media (max-width:620px){
+    .wrap{width:calc(100% - 36px)}
+    .site-bar{align-items:flex-start;flex-direction:column;gap:10px;padding:18px 0}
+    .site-bar .meta{gap:12px;justify-content:flex-start}
+    h1{font-size:clamp(43px,12vw,60px)}
+    .lede{font-size:13px;line-height:1.9}
+    .toolbar{gap:8px}
+    .segmented{width:100%;justify-content:space-between}
+    .seg{flex:1;min-height:40px}
+    .btn{flex:1}
+    .toolbar-note{font-size:8px}
+    .stage{min-height:632px;margin-left:0;margin-right:0}
+    .concept-head{gap:8px}
+    .concept h2{font-size:22px}
+    .replay{width:40px;height:40px}
+    .system-grid{grid-template-columns:1fr}
+    .system h2{font-size:32px}
+    .footer{flex-direction:column;align-items:flex-start;gap:8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .reveal{animation:none;opacity:1;transform:none}
+    .screen *,.screen *::before,.screen *::after{
+      animation-duration:1ms !important;animation-delay:0ms !important;transition-duration:0ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="site-bar">
+    <div class="brand"><span class="dot"></span>TOOLBOX / SPLASH STUDY</div>
+    <div class="meta"><span>ANDROID · JAVA VIEW</span><span>360 × 780 DP</span><span>2026 / 01</span></div>
+  </div>
+
+  <header class="masthead reveal">
+    <div>
+      <p class="eyebrow">Boot sequence / letter mark</p>
+      <h1>七个字母，<br><span>三种入场。</span></h1>
+    </div>
+    <div class="intro-side">
+      <p class="lede">开屏只做一件事：用 <strong>1.4 秒</strong> 把品牌交到用户手里。三版共用同一套色板、字重与收尾节奏，只在落点、动作和气质上不同。字标完成后，圆洞从首页顶部打开，向下把字标收走，再用 <strong>0.56 秒</strong> 把首页交还给用户。点手机或右上角按钮可重播。</p>
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="预览深浅色">
+          <button class="seg is-active" type="button" data-theme-set="light" aria-pressed="true">浅色</button>
+          <button class="seg" type="button" data-theme-set="dark" aria-pressed="false">深色</button>
+        </div>
+        <button class="btn" type="button" id="replayAll">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.7V6H9.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          全部重播
+        </button>
+        <button class="btn" type="button" id="portalToggle" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          圆洞退场
+        </button>
+        <p class="toolbar-note">字标按「ToolBox」混合大小写设计；若要与首页黑胶囊完全一致，可在实施时整体换全大写，动画不变。<br>圆洞退场从首页顶部打开，<strong>默认关闭</strong>；打开后点手机或「全部重播」看完整收尾。</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="concepts">
+
+      <!-- 01 SNAP -->
+      <section class="concept reveal" id="snap">
+        <div class="concept-head">
+          <div class="concept-index">01</div>
+          <div class="concept-title">
+            <h2>落位 <em>SNAP</em></h2>
+            <p>字母从工作台下方依次升起，蓝色短线落定。像把工具放回原位，稳、准、不抢戏。</p>
+          </div>
+          <button class="replay" type="button" data-replay="snap" aria-label="重播落位方案" title="重播">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.7V6H9.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="stage">
+          <div class="phone" data-phone="snap">
+            <div class="screen screen-a" data-screen-theme="light">
+              <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="status-right"><span>5G</span><span class="battery"></span></span></div>
+              <div class="a-glow" aria-hidden="true"></div>
+              <div class="a-content">
+                <div class="a-word-wrap">
+                  <div class="a-word" aria-label="ToolBox">
+                    <span class="a-letter" style="--i:0">T</span><span class="a-letter" style="--i:1">o</span><span class="a-letter" style="--i:2">o</span><span class="a-letter" style="--i:3">l</span><span class="a-letter" style="--i:4">B</span><span class="a-letter" style="--i:5">o</span><span class="a-letter" style="--i:6">x</span>
+                  </div>
+                  <div class="a-bench" aria-hidden="true"></div>
+                </div>
+                <div class="a-rule" aria-hidden="true"></div>
+                <div class="a-tag">把常用工具，放回手边</div>
+              </div>
+              <div class="home-reveal" aria-hidden="true"></div>
+              <div class="portal-edge" aria-hidden="true"></div>
+            </div>
+          </div>
+          <span class="stage-caption">1.40s / 60fps</span>
+        </div>
+
+        <div class="timeline" aria-label="落位方案时间轴">
+          <div class="timeline-head"><span>Motion</span><span>0 — 1.4s</span></div>
+          <div class="bar-row"><span>工作台线</span><div class="track"><i style="--l:4%;--w:22%;--c:#9d8fff"></i></div></div>
+          <div class="bar-row"><span>字标落位</span><div class="track"><i style="--l:11%;--w:40%;--c:#6f9bff"></i></div></div>
+          <div class="bar-row"><span>蓝色短线</span><div class="track"><i style="--l:36%;--w:20%;--c:#427dff"></i></div></div>
+          <div class="bar-row"><span>副标</span><div class="track"><i style="--l:49%;--w:19%;--c:#7f8da3"></i></div></div>
+          <div class="scale"><span>0</span><span>.5</span><span>1.0</span><span>1.4</span></div>
+        </div>
+        <p class="note"><strong>为什么成立：</strong>先给一条安静的水平基准线，再让字母逐个落上去；动作有明确的“放下”因果，收尾只留一条蓝线，不靠装饰抢注意力。</p>
+        <div class="tags"><span class="tag">最稳</span><span class="tag">居中</span><span class="tag">低风险</span></div>
+      </section>
+
+      <!-- 02 TAPE -->
+      <section class="concept reveal" id="tape">
+        <div class="concept-head">
+          <div class="concept-index">02</div>
+          <div class="concept-title">
+            <h2>卷尺 <em>TAPE</em></h2>
+            <p>一条刻度尺从左侧展开，字母像印章逐枚压上去。左对齐版式，最像一件真工具。</p>
+          </div>
+          <button class="replay" type="button" data-replay="tape" aria-label="重播卷尺方案" title="重播">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.7V6H9.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="stage">
+          <div class="phone" data-phone="tape">
+            <div class="screen screen-b" data-screen-theme="light">
+              <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="status-right"><span>5G</span><span class="battery"></span></span></div>
+              <div class="b-grid" aria-hidden="true"></div>
+              <div class="b-cross" aria-hidden="true"></div>
+              <div class="b-content">
+                <div class="b-kicker"><i></i>UTILITY KIT / 001</div>
+                <div class="b-word" aria-label="ToolBox">
+                  <span class="b-letter" style="--i:0">T</span><span class="b-letter" style="--i:1">o</span><span class="b-letter" style="--i:2">o</span><span class="b-letter" style="--i:3">l</span><span class="b-letter" style="--i:4">B</span><span class="b-letter" style="--i:5">o</span><span class="b-letter" style="--i:6">x</span>
+                </div>
+                <div class="b-tape" aria-hidden="true"></div>
+                <div class="b-tag">把工具，放回手边</div>
+              </div>
+              <div class="home-reveal" aria-hidden="true"></div>
+              <div class="portal-edge" aria-hidden="true"></div>
+            </div>
+          </div>
+          <span class="stage-caption">1.40s / 60fps</span>
+        </div>
+
+        <div class="timeline" aria-label="卷尺方案时间轴">
+          <div class="timeline-head"><span>Motion</span><span>0 — 1.4s</span></div>
+          <div class="bar-row"><span>尺带展开</span><div class="track"><i style="--l:7%;--w:38%;--c:#9d8fff"></i></div></div>
+          <div class="bar-row"><span>字母盖章</span><div class="track"><i style="--l:15%;--w:29%;--c:#6f9bff"></i></div></div>
+          <div class="bar-row"><span>蓝色端头</span><div class="track"><i style="--l:40%;--w:6%;--c:#427dff"></i></div></div>
+          <div class="bar-row"><span>副标</span><div class="track"><i style="--l:46%;--w:15%;--c:#7f8da3"></i></div></div>
+          <div class="scale"><span>0</span><span>.5</span><span>1.0</span><span>1.4</span></div>
+        </div>
+        <p class="note"><strong>为什么成立：</strong>卷尺本身就是工具的隐喻。尺带先给出方向，字母再沿尺落下，最后用蓝色端头“收尺”；左对齐让它和首页的黑胶囊形成同一套语言。</p>
+        <div class="tags"><span class="tag">最有记忆点</span><span class="tag">左对齐</span><span class="tag">工具感</span></div>
+      </section>
+
+      <!-- 03 HALO -->
+      <section class="concept reveal" id="halo">
+        <div class="concept-head">
+          <div class="concept-index">03</div>
+          <div class="concept-title">
+            <h2>光环 <em>HALO</em></h2>
+            <p>蓝色圆环从中心画开，字母被圆形光圈一起揭幕。和应用图标的环形成直接呼应。</p>
+          </div>
+          <button class="replay" type="button" data-replay="halo" aria-label="重播光环方案" title="重播">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.7V6H9.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="stage">
+          <div class="phone" data-phone="halo">
+            <div class="screen screen-c" data-screen-theme="light">
+              <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="status-right"><span>5G</span><span class="battery"></span></span></div>
+              <div class="c-glow" aria-hidden="true"></div>
+              <div class="c-lockup">
+                <div class="c-ring-wrap">
+                  <svg class="c-ring" viewBox="0 0 238 238" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="haloGrad" x1="30" y1="20" x2="212" y2="220" gradientUnits="userSpaceOnUse">
+                        <stop class="stop-a" offset="0%"/>
+                        <stop class="stop-b" offset="56%"/>
+                        <stop class="stop-c" offset="100%"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="c-track" cx="119" cy="119" r="104"/>
+                    <circle class="c-arc" cx="119" cy="119" r="104"/>
+                  </svg>
+                  <div class="c-mask">
+                    <div class="c-word" aria-label="ToolBox">ToolBox</div>
+                  </div>
+                </div>
+                <div class="c-tag">Tools, within reach</div>
+              </div>
+              <div class="home-reveal" aria-hidden="true"></div>
+              <div class="portal-edge" aria-hidden="true"></div>
+            </div>
+          </div>
+          <span class="stage-caption">1.40s / 60fps</span>
+        </div>
+
+        <div class="timeline" aria-label="光环方案时间轴">
+          <div class="timeline-head"><span>Motion</span><span>0 — 1.4s</span></div>
+          <div class="bar-row"><span>圆环绘制</span><div class="track"><i style="--l:9%;--w:42%;--c:#9d8fff"></i></div></div>
+          <div class="bar-row"><span>圆形揭幕</span><div class="track"><i style="--l:12%;--w:38%;--c:#6f9bff"></i></div></div>
+          <div class="bar-row"><span>字标稳定</span><div class="track"><i style="--l:15%;--w:34%;--c:#8ec5ff"></i></div></div>
+          <div class="bar-row"><span>英文尾标</span><div class="track"><i style="--l:57%;--w:15%;--c:#7f8da3"></i></div></div>
+          <div class="scale"><span>0</span><span>.5</span><span>1.0</span><span>1.4</span></div>
+        </div>
+        <p class="note"><strong>为什么成立：</strong>应用图标就是一个蓝色圆环，开屏把这条环“画出来”再接上字标，品牌资产不必重新解释；圆形揭幕也比普通淡入更有一口气展开的感觉。</p>
+        <div class="tags"><span class="tag">最品牌化</span><span class="tag">居中</span><span class="tag">高质感</span></div>
+      </section>
+
+    </div>
+
+    <section class="system reveal">
+      <div>
+        <p class="eyebrow">Shared implementation spec</p>
+        <h2>无论选哪一版，<br>都这样落地。</h2>
+        <p class="system-lede">三版都可以用同一个轻量自定义 View 完成，不引入动画库，不阻塞冷启动。下面这些约束会写进最终设计稿。</p>
+      </div>
+      <div class="system-grid">
+        <div class="sys-item">
+          <span>01</span>
+          <h3>一个 Java View，叠在首页上</h3>
+          <p>在 <code>main_root</code> 上覆盖 <code>SplashOverlayView</code>，字标用 <code>Paint</code> 绘制，字母位移、尺带、圆环走 <code>ValueAnimator</code>；圆洞用 <code>clipOutPath</code> 挖出，首页已经在下面。无 Lottie / 无新依赖。</p>
+        </div>
+        <div class="sys-item">
+          <span>02</span>
+          <h3>1.4 秒字标，0.56 秒圆洞</h3>
+          <p>入场约 <code>0.15s</code> 启动，<code>1.05s</code> 前完成字标；<code>1.22s</code> 从首页顶部打开圆洞，<code>1.78s</code> 交棒首页。点击任意位置可提前结束。</p>
+        </div>
+        <div class="sys-item">
+          <span>03</span>
+          <h3>深浅色直接复用语义色</h3>
+          <p>浅色 <code>#F3F7FC</code> / <code>#427DFF</code>，深色 <code>#12161F</code> / <code>#7BA3FF</code>；字标与背景对比度保持 <code>≥ 4.5:1</code>，不开低对比灰字。</p>
+        </div>
+        <div class="sys-item">
+          <span>04</span>
+          <h3>与系统开屏无缝衔接</h3>
+          <p>Android 12+ 系统图标页背景与自定义开屏同色，避免二次闪白；关闭系统动画或开启 reduced motion 时，直接显示首页，不做圆洞。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span><strong>当前只生成预览</strong> · 未修改 app/src/main</span>
+    <span>TOOLBOX · SPLASH MOTION STUDY 01</span>
+  </footer>
+</div>
+
+<template id="homeTemplate">
+  <div class="home-mock">
+    <div class="home-head">
+      <span class="home-brand">TOOLBOX</span>
+      <span class="home-changelog">更新日志</span>
+    </div>
+    <div class="home-title">常用操作，一步即达</div>
+    <div class="home-sub">把常用功能放在最前面，少翻找、少等待。</div>
+    <div class="home-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      搜索功能…
+    </div>
+    <div class="home-section"><strong>常用功能</strong><span>全部 ›</span></div>
+    <div class="home-list">
+      <div class="home-row">
+        <span class="home-ic" style="--tone:#427dff;--soft:rgba(66,125,255,.12)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.4" r="5.1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 5.6v3.1l2 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="home-row-body"><strong>计时器</strong><small>未开始</small></span>
+        <svg viewBox="0 0 8 12" aria-hidden="true"><path d="m1 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="home-row">
+        <span class="home-ic" style="--tone:#e5484d;--soft:rgba(229,72,77,.10)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 2.6h6.2a1.4 1.4 0 0 1 1.4 1.4v9.4H4.6a1.4 1.4 0 0 1-1.4-1.4V2.6Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10.8 5.2h2v8.2h-2M5.6 5.2h3M5.6 7.6h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <span class="home-row-body"><strong>菜谱</strong><small>收藏 · 菜单</small></span>
+        <svg viewBox="0 0 8 12" aria-hidden="true"><path d="m1 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="home-row">
+        <span class="home-ic" style="--tone:#2e9e6b;--soft:rgba(46,158,107,.11)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.8" y="2.8" width="10.4" height="10.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m5.4 8.2 1.8 1.8 3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="home-row-body"><strong>待办</strong><small>今日 2 项</small></span>
+        <svg viewBox="0 0 8 12" aria-hidden="true"><path d="m1 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="home-row">
+        <span class="home-ic" style="--tone:#7567ff;--soft:rgba(117,103,255,.11)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.4" r="4.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 5.9v2.8l1.8 1.1M5.2 2.6 3.8 4M10.8 2.6 12.2 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="home-row-body"><strong>闹钟</strong><small>明天 07:30</small></span>
+        <svg viewBox="0 0 8 12" aria-hidden="true"><path d="m1 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div class="home-tip"><strong>使用小贴士</strong><span>点右侧爱心可置顶常用，点「全部」查看所有功能。</span></div>
+  </div>
+</template>
+
+<script>
+  (function () {
+    var screens = Array.prototype.slice.call(document.querySelectorAll('.screen'));
+    var still = new URLSearchParams(location.search).has('still');
+    var params = new URLSearchParams(location.search);
+    var portalToggle = document.getElementById('portalToggle');
+    var portalOn = params.get('reveal') === '1';
+    var homeTemplate = document.getElementById('homeTemplate');
+
+    if (still) {
+      document.documentElement.classList.add('still');
+      screens.forEach(function (screen) { screen.classList.add('is-still'); });
+    }
+
+    if (homeTemplate) {
+      screens.forEach(function (screen) {
+        var host = screen.querySelector('.home-reveal');
+        if (host) host.appendChild(homeTemplate.content.cloneNode(true));
+      });
+    }
+
+    function setPortal(on) {
+      portalOn = on;
+      screens.forEach(function (screen) { screen.classList.toggle('has-reveal', on); });
+      if (portalToggle) {
+        portalToggle.classList.toggle('is-active', on);
+        portalToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+
+    function play(screen) {
+      screen.classList.remove('is-running');
+      void screen.offsetWidth;
+      screen.classList.add('is-running');
+    }
+
+    function playAll() {
+      screens.forEach(play);
+    }
+
+    document.querySelectorAll('[data-replay]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var section = document.getElementById(button.getAttribute('data-replay'));
+        if (!section) return;
+        var screen = section.querySelector('.screen');
+        if (screen) play(screen);
+      });
+    });
+
+    document.querySelectorAll('.phone').forEach(function (phone) {
+      phone.addEventListener('click', function () {
+        var screen = phone.querySelector('.screen');
+        if (screen) play(screen);
+      });
+    });
+
+    document.getElementById('replayAll').addEventListener('click', playAll);
+
+    if (portalToggle) {
+      portalToggle.addEventListener('click', function () {
+        setPortal(!portalOn);
+        playAll();
+      });
+    }
+
+    setPortal(portalOn);
+
+    var themeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-theme-set]'));
+
+    function setTheme(theme) {
+      screens.forEach(function (screen) { screen.setAttribute('data-screen-theme', theme); });
+      themeButtons.forEach(function (item) {
+        var active = item.getAttribute('data-theme-set') === theme;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    themeButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        setTheme(button.getAttribute('data-theme-set'));
+      });
+    });
+
+    var themeParam = new URLSearchParams(location.search).get('theme');
+    if (themeParam === 'dark' || themeParam === 'light') setTheme(themeParam);
+
+    playAll();
+
+    var freezeAt = parseFloat(params.get('at'));
+    if (!isNaN(freezeAt)) {
+      setTimeout(function () {
+        document.getAnimations().forEach(function (animation) {
+          try {
+            animation.pause();
+            animation.currentTime = freezeAt;
+          } catch (error) {}
+        });
+      }, 30);
+    }
+  })();
+</script>
+</body>
+</html>

@@ -47,6 +47,27 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.admin.AdminActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Toolbox.NoActionBar" />
+
+        <activity
+            android:name=".ui.admin.AdminUserDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Toolbox.NoActionBar" />
+
+        <activity
+            android:name=".ui.admin.AdminScheduleActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Toolbox.NoActionBar" />
+
+        <activity
+            android:name=".ui.admin.AdminLogEditActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Toolbox.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"

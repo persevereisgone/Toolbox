@@ -1,13 +1,16 @@
 package Yu.code.toolbox;
 
+import android.animation.ValueAnimator;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.List;
 
 import android.widget.Toast;
 
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
@@ -15,6 +18,8 @@ import androidx.navigation.ui.NavigationUI;
 import androidx.appcompat.app.AppCompatActivity;
 
 import Yu.code.toolbox.databinding.ActivityMainBinding;
+import Yu.code.toolbox.ui.common.PageTransitions;
+import Yu.code.toolbox.ui.splash.SplashOverlayView;
 import Yu.code.toolbox.function.time.CountdownOverlayService;
 import Yu.code.toolbox.function.time.LockAlarmReceiver;
 import Yu.code.toolbox.ui.home.HomeFragment;
@@ -38,6 +43,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.window.SplashScreen;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import android.widget.NumberPicker;
@@ -50,6 +56,8 @@ public class MainActivity extends AppCompatActivity {
 
     private AppBarConfiguration mAppBarConfiguration;
     private ActivityMainBinding binding;
+    private SplashOverlayView splashOverlay;
+    private static final long SPLASH_FALLBACK_DELAY_MS = 180L;
 
     // 悬浮面板相关变量
     // 已移除悬浮面板相关成员
@@ -130,6 +138,97 @@ public class MainActivity extends AppCompatActivity {
 
         // 通知栏点击“应用更新”进入时，强制刷新版本信息
         handleUpdateIntent(getIntent());
+
+        // 冷启动播放一次开屏；旋转重建、分享/查看文件、系统关闭动画时都不播放
+        if (savedInstanceState == null
+                && Intent.ACTION_MAIN.equals(getIntent().getAction())
+                && ValueAnimator.areAnimatorsEnabled()) {
+            showSplashOverlay();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Android 12+ 的系统开屏是独立窗口，Activity 拿到焦点时它可能仍在最上层。
+                // 等系统开屏退出后再开始，避免 1.78s 动画被图标盖住。
+                SplashScreen splashScreen = getSplashScreen();
+                if (splashScreen != null) {
+                    try {
+                        splashScreen.setOnExitAnimationListener(provider -> {
+                            startSplashOverlay();
+                            // 系统图标淡出 120ms，避免从图标硬切到字标。
+                            provider.animate()
+                                    .alpha(0f)
+                                    .setDuration(120L)
+                                    .withEndAction(provider::remove)
+                                    .start();
+                        });
+                    } catch (IllegalStateException ignored) {
+                        // 极少数启动路径下系统开屏已退出；此时直接挂载自绘层。
+                        startSplashOverlay();
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 创建开屏视图，但不立即挂载；等系统开屏退出或窗口获得焦点后再挂载并启动。
+     */
+    private void showSplashOverlay() {
+        if (splashOverlay == null) {
+            splashOverlay = new SplashOverlayView(this);
+        }
+        if (hasWindowFocus()) {
+            scheduleSplashFallback();
+        }
+    }
+
+    /**
+     * 部分 OEM 不回调系统开屏退出（或系统未创建 starting window），
+     * 先挂载遮罩避免首页闪现，再短暂等待后兜底启动；已启动时重复调用无副作用。
+     */
+    private void scheduleSplashFallback() {
+        if (splashOverlay == null) {
+            return;
+        }
+        attachSplashOverlay();
+        binding.getRoot().postDelayed(this::startSplashOverlay, SPLASH_FALLBACK_DELAY_MS);
+    }
+
+    private void attachSplashOverlay() {
+        if (splashOverlay == null || splashOverlay.getParent() != null) {
+            return;
+        }
+        ConstraintLayout root = binding.getRoot();
+        ConstraintLayout.LayoutParams lp = new ConstraintLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        lp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+        lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID;
+        lp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
+        lp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID;
+        root.addView(splashOverlay, lp);
+    }
+
+    /**
+     * 把开屏视图叠到 main_root 上并启动；重复调用安全。
+     */
+    private void startSplashOverlay() {
+        if (splashOverlay == null) {
+            return;
+        }
+        attachSplashOverlay();
+        splashOverlay.post(splashOverlay::start);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus || splashOverlay == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            startSplashOverlay();
+        } else {
+            scheduleSplashFallback();
+        }
     }
 
     /**
@@ -255,8 +354,9 @@ public class MainActivity extends AppCompatActivity {
         Bundle args = new Bundle();
         args.putInt("function_id", FunctionConstants.FUNCTION_STATISTICS);
         args.putParcelable("import_file_uri", fileUri);
-        
-        navController.navigate(R.id.nav_function, args);
+
+        PageTransitions.dimCurrentPage(this);
+        navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions());
         
         Toast.makeText(this, "正在导入文件...", Toast.LENGTH_SHORT).show();
     }
@@ -267,16 +367,13 @@ public class MainActivity extends AppCompatActivity {
      */
     private void navigateToTimerPage() {
         androidx.navigation.NavController navController = androidx.navigation.Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
-        androidx.navigation.NavOptions navOptions = new androidx.navigation.NavOptions.Builder()
-                .setEnterAnim(android.R.anim.slide_in_left)
-                .setExitAnim(android.R.anim.slide_out_right)
-                .build();
 
         // 创建Bundle传递功能ID
         android.os.Bundle args = new android.os.Bundle();
         args.putInt("function_id", Yu.code.toolbox.ui.function.FunctionConstants.FUNCTION_TIMER);
 
-        navController.navigate(R.id.nav_function, args, navOptions);
+        PageTransitions.dimCurrentPage(this);
+        navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions());
     }
 
     /**
@@ -292,9 +389,8 @@ public class MainActivity extends AppCompatActivity {
             Bundle args = new Bundle();
             args.putInt("function_id", functionId);
             if (intent.getBooleanExtra("auto_time_sheet", false)) args.putBoolean("auto_time_sheet", true);
-            androidx.navigation.NavOptions navOptions = new androidx.navigation.NavOptions.Builder()
-                    .setLaunchSingleTop(true).build();
-            navController.navigate(R.id.nav_function, args, navOptions);
+            PageTransitions.dimCurrentPage(this);
+            navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions(true));
         } catch (Exception ignored) {}
     }
 

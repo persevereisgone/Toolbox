@@ -28,6 +28,9 @@ import java.util.Locale;
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.databinding.FragmentHomeBinding;
 import Yu.code.toolbox.function.alarm.AlarmStore;
+import Yu.code.toolbox.sync.CloudSession;
+import Yu.code.toolbox.sync.AccountRepository;
+import Yu.code.toolbox.ui.common.PageTransitions;
 import Yu.code.toolbox.ui.function.FunctionConstants;
 import Yu.code.toolbox.ui.function.todo.TodoItem;
 import Yu.code.toolbox.ui.function.todo.TodoManager;
@@ -51,6 +54,7 @@ public class HomeFragment extends Fragment {
     private boolean betaUnlocked;
     private int devTapCount;
     private long lastDevTapAt;
+    private long lastProfileRefreshRequestAt;
 
     private static HomeFragment currentInstance;
 
@@ -74,12 +78,26 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        refreshCloudProfile();
         // 返回首页刷新状态副标题(计时剩余/待办/闹钟)
         refreshStatuses();
         Yu.code.toolbox.sync.AppContentRepository.refreshChangelog(
                 requireContext(), false, (entries, refreshed) -> {
                     if (binding != null) updateChangelogBadgeVisibility();
                 });
+    }
+
+    private void refreshCloudProfile() {
+        if (binding == null || !new CloudSession(requireContext()).isLoggedIn()) return;
+        lastProfileRefreshRequestAt = System.currentTimeMillis();
+        new AccountRepository(requireContext()).refreshProfileAsync(new AccountRepository.Callback<Boolean>() {
+            @Override public void onSuccess(Boolean refreshed) {
+                if (binding != null && refreshed) {
+                    refreshStatuses();
+                }
+            }
+            @Override public void onError(String message) { }
+        });
     }
 
     private void setupTitle() {
@@ -131,6 +149,12 @@ public class HomeFragment extends Fragment {
         allFunctions.add(new HomeFunctionAdapter.Item(
                 R.drawable.statistics, "统计", "用量 · 导入",
                 FunctionConstants.FUNCTION_STATISTICS, R.color.app_info_light, R.color.app_info));
+        CloudSession cloudSession = new CloudSession(requireContext());
+        if (cloudSession.hasSchedule() || cloudSession.hasSharedSchedule()) {
+            allFunctions.add(new HomeFunctionAdapter.Item(
+                    R.drawable.statistics, "班表", cloudSession.hasSchedule() ? "月历 · 导入" : "共享只读",
+                    FunctionConstants.FUNCTION_SCHEDULE, R.color.app_success_light, R.color.app_success));
+        }
     }
 
     private void refreshStatuses() {
@@ -370,16 +394,21 @@ public class HomeFragment extends Fragment {
     }
 
     private void navigateToFunction(int layoutId) {
+        if (layoutId == FunctionConstants.FUNCTION_SCHEDULE) {
+            CloudSession session = new CloudSession(requireContext());
+            if (System.currentTimeMillis() - lastProfileRefreshRequestAt > 60_000) refreshCloudProfile();
+            if (!session.hasSchedule() && !session.hasSharedSchedule()) {
+                Toast.makeText(requireContext(), "正在检查班表权限", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
         androidx.navigation.NavController navController = androidx.navigation.Navigation.findNavController(requireView());
-        androidx.navigation.NavOptions navOptions = new androidx.navigation.NavOptions.Builder()
-                .setEnterAnim(android.R.anim.slide_in_left)
-                .setExitAnim(android.R.anim.slide_out_right)
-                .build();
+        PageTransitions.dimOutgoing(requireView());
 
         Bundle args = new Bundle();
         args.putInt("function_id", layoutId);
 
-        navController.navigate(R.id.nav_function, args, navOptions);
+        navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions());
     }
 
     public void showFunction(int layoutId) {

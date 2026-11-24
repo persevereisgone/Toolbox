@@ -9,6 +9,7 @@
         <item name="colorSurface">@color/app_surface</item>
         <item name="colorOnSurface">@color/app_text_primary</item>
         <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/app_bg</item>
         <item name="android:statusBarColor">@color/app_surface</item>
         <item name="android:navigationBarColor">@color/app_surface</item>
         <item name="alertDialogTheme">@style/AppDialogStyle</item>

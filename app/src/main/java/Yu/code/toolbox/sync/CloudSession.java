@@ -26,6 +26,8 @@ public final class CloudSession {
     private static final String KEY_BIO = "bio";
     private static final String KEY_AVATAR = "avatar_url";
     private static final String KEY_ROLE = "role";
+    private static final String KEY_HAS_SCHEDULE = "has_schedule";
+    private static final String KEY_HAS_SHARED_SCHEDULE = "has_shared_schedule";
     private static final String KEY_ACCESS = "access_token";
     private static final String KEY_REFRESH = "refresh_token";
     private static final String KEY_CURSOR = "cursor";
@@ -68,6 +70,15 @@ public final class CloudSession {
 
     public boolean isAdmin() {
         return "admin".equals(getRole());
+    }
+
+    public boolean hasSchedule() { return prefs.getBoolean(KEY_HAS_SCHEDULE, false); }
+
+    public boolean hasSharedSchedule() { return prefs.getBoolean(KEY_HAS_SHARED_SCHEDULE, false); }
+
+    public void updateScheduleCapabilities(boolean schedule, boolean shared) {
+        prefs.edit().putBoolean(KEY_HAS_SCHEDULE, schedule)
+                .putBoolean(KEY_HAS_SHARED_SCHEDULE, shared).apply();
     }
 
     public String getAccessToken() {
@@ -146,7 +157,9 @@ public final class CloudSession {
                     .putString(KEY_DISPLAY_NAME, safe(user.displayName))
                     .putString(KEY_BIO, safe(user.bio))
                     .putString(KEY_AVATAR, safe(user.avatarUrl))
-                    .putString(KEY_ROLE, safe(user.role));
+                    .putString(KEY_ROLE, safe(user.role))
+                    .putBoolean(KEY_HAS_SCHEDULE, user.hasSchedule)
+                    .putBoolean(KEY_HAS_SHARED_SCHEDULE, user.hasSharedSchedule);
         }
         editor.apply();
     }
@@ -160,6 +173,8 @@ public final class CloudSession {
                 .putString(KEY_BIO, safe(user.bio))
                 .putString(KEY_AVATAR, safe(user.avatarUrl))
                 .putString(KEY_ROLE, safe(user.role))
+                .putBoolean(KEY_HAS_SCHEDULE, user.hasSchedule)
+                .putBoolean(KEY_HAS_SHARED_SCHEDULE, user.hasSharedSchedule)
                 .apply();
     }
 
@@ -207,7 +222,9 @@ public final class CloudSession {
         boolean loopback = value.startsWith("http://127.0.0.1")
                 || value.startsWith("http://localhost")
                 || value.startsWith("http://10.0.2.2");
-        if (!value.startsWith("https://") && !loopback) {
+        // Debug builds may talk to a LAN development server over plain HTTP.
+        // Release builds still require HTTPS (or loopback for emulator testing).
+        if (!value.startsWith("https://") && !loopback && !BuildConfig.DEBUG) {
             throw new IllegalArgumentException("服务器地址需要以 https:// 开头");
         }
         while (value.endsWith("/")) {

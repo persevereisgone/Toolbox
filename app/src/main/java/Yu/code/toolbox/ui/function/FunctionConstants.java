@@ -34,6 +34,8 @@ public class FunctionConstants {
     // 待办功能
     public static final int FUNCTION_TODO = R.layout.function_todo;
 
+    public static final int FUNCTION_SCHEDULE = R.layout.function_schedule;
+
     // 闹钟功能
     public static final int FUNCTION_ALARM = R.layout.function_alarm;
 

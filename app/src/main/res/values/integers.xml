@@ -5,4 +5,6 @@
     <integer name="motion_exit">120</integer>
     <integer name="motion_stagger">30</integer>
     <integer name="motion_press_scale_duration">100</integer>
+    <integer name="motion_page">300</integer>
+    <integer name="motion_page_pop">280</integer>
 </resources>

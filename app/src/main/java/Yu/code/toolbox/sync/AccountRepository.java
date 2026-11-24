@@ -27,6 +27,8 @@ public final class AccountRepository {
     }
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final ExecutorService PROFILE_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static volatile long lastProfileRefreshAt;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context context;
@@ -75,7 +77,42 @@ public final class AccountRepository {
     }
 
     public void loadProfile(Callback<CloudApiClient.UserProfile> callback) {
-        withAuth(token -> api.fetchMe(session.getBaseUrl(), token), callback);
+        withAuth(token -> {
+            CloudApiClient.UserProfile profile = api.fetchMe(session.getBaseUrl(), token);
+            session.saveProfile(profile);
+            return profile;
+        }, callback);
+    }
+
+    public boolean refreshProfileSync() throws IOException {
+        long now = System.currentTimeMillis();
+        if (now - lastProfileRefreshAt < 60_000) return false;
+        String token = session.getAccessToken();
+        if (TextUtils.isEmpty(token)) return false;
+        try {
+            CloudApiClient.UserProfile profile = api.fetchMe(session.getBaseUrl(), token);
+            session.saveProfile(profile);
+            session.updateScheduleCapabilities(profile.hasSchedule, profile.hasSharedSchedule);
+        } catch (CloudApiClient.ApiException error) {
+            if (error.statusCode != 401) throw error;
+            CloudApiClient.AuthResult refreshed = api.refresh(session.getBaseUrl(), session.getRefreshToken());
+            session.updateTokens(refreshed.accessToken, refreshed.refreshToken);
+            session.saveProfile(refreshed.user);
+            if (refreshed.user != null) session.updateScheduleCapabilities(refreshed.user.hasSchedule, refreshed.user.hasSharedSchedule);
+        }
+        lastProfileRefreshAt = now;
+        return true;
+    }
+
+    public void refreshProfileAsync(Callback<Boolean> callback) {
+        PROFILE_EXECUTOR.execute(() -> {
+            try {
+                boolean refreshed = refreshProfileSync();
+                MAIN.post(() -> callback.onSuccess(refreshed));
+            } catch (Exception error) {
+                MAIN.post(() -> callback.onError(friendly(error)));
+            }
+        });
     }
 
     public void applyPolicy(String userId, String policy, Callback<Void> callback) {

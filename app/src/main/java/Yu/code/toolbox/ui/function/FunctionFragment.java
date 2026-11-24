@@ -26,6 +26,7 @@ import Yu.code.toolbox.function.alarm.AlarmFunctionManager;
 import Yu.code.toolbox.ui.function.todo.TodoFunctionManager;
 import Yu.code.toolbox.ui.function.RecorderManager;
 import Yu.code.toolbox.ui.function.cookbook.CookBookFragment;
+import Yu.code.toolbox.function.schedule.ScheduleManager;
 
 public class FunctionFragment extends Fragment {
 
@@ -42,6 +43,7 @@ public class FunctionFragment extends Fragment {
     private CookBookFragment cookBookFragment;
     private TodoFunctionManager todoFunctionManager;
     private AlarmFunctionManager alarmFunctionManager;
+    private ScheduleManager scheduleManager;
     private ActivityResultLauncher<String[]> statisticsImportLauncher;
     private ActivityResultLauncher<Intent> exactAlarmSettingsLauncher;
 
@@ -178,6 +180,15 @@ public class FunctionFragment extends Fragment {
                     .beginTransaction()
                     .replace(R.id.function_container, cookBookFragment)
                     .commitNowAllowingStateLoss();
+        } else if (layoutId == R.layout.function_schedule) {
+            Yu.code.toolbox.sync.CloudSession session = new Yu.code.toolbox.sync.CloudSession(requireContext());
+            if (!session.hasSchedule() && !session.hasSharedSchedule()) {
+                Toast.makeText(requireContext(), "当前账号没有班表访问权限", Toast.LENGTH_LONG).show();
+                return;
+            }
+            View functionView = LayoutInflater.from(requireContext()).inflate(layoutId, container, false);
+            container.addView(functionView);
+            scheduleManager = new ScheduleManager(this, functionView);
         }
     }
 
@@ -208,6 +219,10 @@ public class FunctionFragment extends Fragment {
             screenRecorderManager = null;
         }
         changelogManager = null;
+        if (scheduleManager != null) {
+            scheduleManager.onDestroy();
+            scheduleManager = null;
+        }
         todoFunctionManager = null;
         if (alarmFunctionManager != null) {
             alarmFunctionManager.onDestroy();

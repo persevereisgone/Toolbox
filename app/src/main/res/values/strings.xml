@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Toolbox</string>
+    <string name="splash_tagline">把常用工具，放回手边</string>
+    <string name="splash_accessibility">ToolBox 开屏动画，点按跳过</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
     <string name="nav_header_title">工具箱</string>
@@ -212,4 +214,5 @@
     <string name="alarm_widget_duration_hm">%1$d 小时 %2$d 分</string>
     <string name="alarm_widget_duration_m">%1$d 分钟</string>
     <string name="alarm_widget_duration_s">%1$d 秒</string>
+    <string name="app_filing_number">浙ICP备2026096933号-2A</string>
 </resources>

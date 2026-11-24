@@ -85,4 +85,23 @@
     <color name="widget_on_variant">#FF475569</color>
     <color name="widget_mode_cd">#FF0F172A</color>
     <color name="widget_on_mode">#FFFFFFFF</color>
+
+    <!-- 班表：车站站牌式视觉 -->
+    <color name="schedule_paper">#FFFFFFFF</color>
+    <color name="schedule_paper_soft">#FFF7F8FA</color>
+    <color name="schedule_ink">#FF14161A</color>
+    <color name="schedule_muted">#FF6B7280</color>
+    <color name="schedule_faint">#FF9CA3AF</color>
+    <color name="schedule_line">#FFE3E7EE</color>
+    <color name="schedule_line_soft">#FFEEF1F6</color>
+    <color name="schedule_rest_bg">#FFF2F4F8</color>
+    <color name="schedule_blue">#FF1F4FD8</color>
+    <color name="schedule_blue_deep">#FF173FB0</color>
+    <color name="schedule_blue_soft">#FFE9EFFC</color>
+    <color name="schedule_blue_ink">#FF163FAF</color>
+    <color name="schedule_amber">#FFC2410C</color>
+    <color name="schedule_amber_deep">#FF9A3412</color>
+    <color name="schedule_amber_soft">#FFFCEFE3</color>
+    <color name="schedule_readonly_bg">#FFFDEBD9</color>
+    <color name="schedule_scrim">#6614161A</color>
 </resources>

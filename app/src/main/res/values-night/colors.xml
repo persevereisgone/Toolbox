@@ -70,4 +70,23 @@
     <color name="home_tip_stroke">#337BA3FF</color>
     <color name="home_tip_title">#FFC9D6E8</color>
     <color name="home_tip_text">@color/app_text_secondary</color>
+
+    <!-- 班表：深色站牌 -->
+    <color name="schedule_paper">#FF1B2538</color>
+    <color name="schedule_paper_soft">#FF151C2B</color>
+    <color name="schedule_ink">#FFE7EAF0</color>
+    <color name="schedule_muted">#FFA8B2C3</color>
+    <color name="schedule_faint">#FF6B7690</color>
+    <color name="schedule_line">#FF2B3850</color>
+    <color name="schedule_line_soft">#FF222D42</color>
+    <color name="schedule_rest_bg">#FF19212F</color>
+    <color name="schedule_blue">#FF6E97FF</color>
+    <color name="schedule_blue_deep">#FF8FAEFF</color>
+    <color name="schedule_blue_soft">#FF1E2A46</color>
+    <color name="schedule_blue_ink">#FFB9CCFF</color>
+    <color name="schedule_amber">#FFFBBF24</color>
+    <color name="schedule_amber_deep">#FFF59E0B</color>
+    <color name="schedule_amber_soft">#FF2E2415</color>
+    <color name="schedule_readonly_bg">#FF3A2A16</color>
+    <color name="schedule_scrim">#99000000</color>
 </resources>
