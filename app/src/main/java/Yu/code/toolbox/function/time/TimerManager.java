@@ -274,10 +274,12 @@ public class TimerManager {
                     : "定时进行中");
             tvRemainingTime.setText(formatDurationWithSeconds(remaining));
             tvRemainingTime.setVisibility(View.VISIBLE);
+            btnCancelTimer.setVisibility(View.VISIBLE);
             btnCancelTimer.setEnabled(true);
         } else {
             tvTimerStatus.setText("当前没有正在进行的定时");
             tvRemainingTime.setVisibility(View.GONE);
+            btnCancelTimer.setVisibility(View.GONE);
             btnCancelTimer.setEnabled(false);
         }
     }

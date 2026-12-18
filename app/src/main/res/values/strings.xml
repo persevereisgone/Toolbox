@@ -215,4 +215,12 @@
     <string name="alarm_widget_duration_m">%1$d 分钟</string>
     <string name="alarm_widget_duration_s">%1$d 秒</string>
     <string name="app_filing_number">浙ICP备2026096933号-2A</string>
+    <string name="function_back">返回</string>
+    <string name="function_title_timer">定时返回桌面</string>
+    <string name="function_title_todo">待办</string>
+    <string name="function_title_statistics">物品统计</string>
+    <string name="function_title_changelog">更新日志</string>
+    <string name="function_title_lottery">转盘抽奖</string>
+    <string name="function_title_recorder">录音机</string>
+    <string name="function_title_screen_recorder">定时录屏</string>
 </resources>

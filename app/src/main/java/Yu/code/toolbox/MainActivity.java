@@ -117,6 +117,14 @@ public class MainActivity extends AppCompatActivity {
             bottomNav.setItemIconTintList(null);
             bottomNav.setItemRippleColor(null);
 
+            View bottomNavContainer = findViewById(R.id.bottom_nav_container);
+            navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+                if (bottomNavContainer != null) {
+                    bottomNavContainer.setVisibility(
+                            destination.getId() == R.id.nav_function ? View.GONE : View.VISIBLE);
+                }
+            });
+
             if (savedInstanceState == null
                     && Intent.ACTION_MAIN.equals(getIntent().getAction())
                     && SettingsPreferences.getStartPage(this) == SettingsPreferences.START_MINE) {
@@ -185,7 +193,7 @@ public class MainActivity extends AppCompatActivity {
      * 先挂载遮罩避免首页闪现，再短暂等待后兜底启动；已启动时重复调用无副作用。
      */
     private void scheduleSplashFallback() {
-        if (splashOverlay == null) {
+        if (splashOverlay == null || !splashOverlay.canAttach()) {
             return;
         }
         attachSplashOverlay();
@@ -193,7 +201,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void attachSplashOverlay() {
-        if (splashOverlay == null || splashOverlay.getParent() != null) {
+        if (splashOverlay == null || splashOverlay.getParent() != null
+                || !splashOverlay.canAttach()) {
             return;
         }
         ConstraintLayout root = binding.getRoot();
@@ -211,7 +220,7 @@ public class MainActivity extends AppCompatActivity {
      * 把开屏视图叠到 main_root 上并启动；重复调用安全。
      */
     private void startSplashOverlay() {
-        if (splashOverlay == null) {
+        if (splashOverlay == null || !splashOverlay.canAttach()) {
             return;
         }
         attachSplashOverlay();
@@ -222,6 +231,12 @@ public class MainActivity extends AppCompatActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus || splashOverlay == null) {
+            return;
+        }
+        // 从后台切回、关闭系统弹窗/权限页等都会再次回调这里。开屏只允许播一次：
+        // 播完（或点按跳过后）若还把遮罩挂回 main_root，它已画不出内容却仍然
+        // 可点击，会变成一层看不见的全屏触摸拦截，表现为“切回前台后哪都点不动”。
+        if (!splashOverlay.canAttach()) {
             return;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -252,6 +267,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // 兜底：转场触摸拦截层只能在转场期间存在，回到前台先清一次，防止残留后整页点不动
+        PageTransitions.clearTouchBlocker();
         UpdateInstaller.retryPending(this);
         CloudSyncManager.autoSync(this);
         AppUpdateManager.check(this);
@@ -356,6 +373,7 @@ public class MainActivity extends AppCompatActivity {
         args.putParcelable("import_file_uri", fileUri);
 
         PageTransitions.dimCurrentPage(this);
+        PageTransitions.blockTouches(this);
         navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions());
         
         Toast.makeText(this, "正在导入文件...", Toast.LENGTH_SHORT).show();
@@ -373,6 +391,7 @@ public class MainActivity extends AppCompatActivity {
         args.putInt("function_id", Yu.code.toolbox.ui.function.FunctionConstants.FUNCTION_TIMER);
 
         PageTransitions.dimCurrentPage(this);
+        PageTransitions.blockTouches(this);
         navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions());
     }
 
@@ -390,6 +409,7 @@ public class MainActivity extends AppCompatActivity {
             args.putInt("function_id", functionId);
             if (intent.getBooleanExtra("auto_time_sheet", false)) args.putBoolean("auto_time_sheet", true);
             PageTransitions.dimCurrentPage(this);
+            PageTransitions.blockTouches(this);
             navController.navigate(R.id.nav_function, args, PageTransitions.pushOptions(true));
         } catch (Exception ignored) {}
     }

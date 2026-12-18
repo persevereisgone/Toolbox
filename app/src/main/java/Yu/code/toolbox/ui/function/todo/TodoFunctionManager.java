@@ -101,7 +101,7 @@ public class TodoFunctionManager {
         if (btnClearDone != null) {
             btnClearDone.setText("清除已完成（" + done + "）");
             btnClearDone.setEnabled(done > 0);
-            btnClearDone.setAlpha(done > 0 ? 1.0f : 0.4f);
+            btnClearDone.setVisibility(done > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
         }
         View empty = root.findViewById(R.id.layout_todo_empty);
         View rv = root.findViewById(R.id.rv_todo);

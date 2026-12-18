@@ -56,23 +56,22 @@
                         android:id="@+id/home_changelog_entry"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/home_pill_blue_bg"
-                        android:minHeight="@dimen/button_height"
-                        android:gravity="center"
-                        android:paddingStart="@dimen/space_lg"
-                        android:paddingEnd="@dimen/space_lg"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/space_xxs"
+                        android:paddingEnd="10dp"
                         android:text="更新日志"
-                        android:textColor="@color/app_nav_checked"
+                        android:textColor="@color/app_primary_dark"
                         android:textSize="@dimen/text_caption_lg"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium" />
 
                     <View
                         android:id="@+id/home_changelog_badge"
                         android:layout_width="8dp"
                         android:layout_height="8dp"
                         android:layout_gravity="top|end"
-                        android:layout_marginTop="@dimen/space_xxs"
-                        android:layout_marginEnd="@dimen/space_xs"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginEnd="0dp"
                         android:background="@drawable/home_changelog_badge_bg"
                         android:importantForAccessibility="no" />
                 </FrameLayout>
@@ -86,8 +85,8 @@
                 android:layout_marginTop="@dimen/space_lg"
                 android:text="常用操作，一步即达"
                 android:textColor="@color/home_title"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+                android:textSize="28sp"
+                android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -104,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_lg"
                 android:background="@drawable/home_search_bg"
-                android:hint="搜索功能…"
+                android:hint="搜索"
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:minHeight="@dimen/button_height_md"
@@ -122,13 +121,20 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <View
+                    android:layout_width="2dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="@dimen/space_sm"
+                    android:background="@color/app_primary"
+                    android:importantForAccessibility="no" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="常用功能"
                     android:textColor="@color/home_title"
                     android:textSize="@dimen/text_title_lg"
-                    android:textStyle="bold" />
+                    android:fontFamily="sans-serif-medium" />
 
                 <View
                     android:layout_width="0dp"
@@ -136,17 +142,27 @@
                     android:layout_weight="1" />
 
                 <TextView
+                    android:id="@+id/tv_home_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_md"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/app_text_tertiary"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
                     android:id="@+id/tv_home_all"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:gravity="center_vertical"
+                    android:gravity="center_vertical|end"
                     android:minWidth="48dp"
                     android:paddingStart="@dimen/space_sm"
-                    android:paddingEnd="@dimen/space_xxs"
-                    android:text="全部 ›"
+                    android:paddingEnd="0dp"
+                    android:text="全部"
                     android:contentDescription="查看全部功能"
-                    android:textColor="@color/app_text_tertiary"
-                    android:textSize="@dimen/text_caption_lg" />
+                    android:textColor="@color/app_primary_dark"
+                    android:textSize="@dimen/text_caption_lg"
+                    android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
             <!-- 常用功能列表 -->
@@ -174,7 +190,7 @@
                     android:text="使用小贴士"
                     android:textColor="@color/white"
                     android:textSize="@dimen/text_body_lg"
-                    android:textStyle="bold" />
+                    android:fontFamily="sans-serif-medium" />
 
                 <TextView
                     android:layout_width="match_parent"

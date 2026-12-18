@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -13,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.function.changelog.ChangelogManager;
@@ -31,6 +33,8 @@ import Yu.code.toolbox.function.schedule.ScheduleManager;
 public class FunctionFragment extends Fragment {
 
     private FrameLayout container;
+    private View headerView;
+    private TextView headerTitle;
     private int currentLayoutId = -1;
     private RecorderManager recorderManager;
     private StatisticsManager statisticsManager;
@@ -74,6 +78,13 @@ public class FunctionFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View root = inflater.inflate(R.layout.fragment_function, container, false);
         this.container = root.findViewById(R.id.function_container);
+        this.headerView = root.findViewById(R.id.function_header);
+        this.headerTitle = root.findViewById(R.id.function_title);
+        root.findViewById(R.id.function_back).setOnClickListener(v -> {
+            if (isAdded()) {
+                NavHostFragment.findNavController(this).navigateUp();
+            }
+        });
 
         if (getArguments() != null) {
             int functionId = getArguments().getInt("function_id", -1);
@@ -103,12 +114,37 @@ public class FunctionFragment extends Fragment {
         return root;
     }
 
+    private void bindHeader(int layoutId) {
+        if (headerView == null || headerTitle == null) return;
+        boolean hasOwnHeader = layoutId == R.layout.function_schedule
+                || layoutId == R.layout.function_recorder_playlist
+                || layoutId == R.layout.function_lottery_manage;
+        headerView.setVisibility(hasOwnHeader ? View.GONE : View.VISIBLE);
+        if (!hasOwnHeader) {
+            headerTitle.setText(titleForLayout(layoutId));
+        }
+    }
+
+    private int titleForLayout(int layoutId) {
+        if (layoutId == R.layout.function_timer) return R.string.function_title_timer;
+        if (layoutId == R.layout.function_cookbook) return R.string.cookbook_library_title;
+        if (layoutId == R.layout.function_todo) return R.string.function_title_todo;
+        if (layoutId == R.layout.function_alarm) return R.string.alarm_page_title;
+        if (layoutId == R.layout.function_statistics) return R.string.function_title_statistics;
+        if (layoutId == R.layout.function_changelog) return R.string.function_title_changelog;
+        if (layoutId == R.layout.function_lottery) return R.string.function_title_lottery;
+        if (layoutId == R.layout.function_recorder) return R.string.function_title_recorder;
+        if (layoutId == R.layout.function_screen_recorder) return R.string.function_title_screen_recorder;
+        return R.string.app_name;
+    }
+
     public void showFunction(int layoutId) {
         if (currentLayoutId == layoutId) {
             return;
         }
         container.removeAllViews();
         currentLayoutId = layoutId;
+        bindHeader(layoutId);
         initFunctionManager(layoutId);
     }
 

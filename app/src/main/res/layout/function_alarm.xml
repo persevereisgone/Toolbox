@@ -6,11 +6,6 @@
     android:paddingTop="@dimen/space_lg" android:paddingBottom="@dimen/space_lg">
 
     <TextView
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/alarm_page_title"
-        android:textAppearance="@style/TextAppearance.Toolbox.TitleLarge" />
-
-    <TextView
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_xxs"
         android:text="@string/alarm_page_desc"
@@ -53,11 +48,12 @@
         <Button
             android:id="@+id/btn_alarm_cancel"
             style="@style/Widget.Toolbox.Button.Danger"
-            android:layout_width="match_parent" android:layout_height="40dp"
+            android:layout_width="match_parent" android:layout_height="@dimen/button_height_md"
             android:layout_marginTop="@dimen/space_md"
             android:enabled="false"
             android:text="@string/alarm_btn_cancel"
-            android:textSize="@dimen/text_caption_lg" />
+            android:textSize="@dimen/text_caption_lg"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tv_alarm_permission_hint"
@@ -151,14 +147,15 @@
                 android:inputType="numberDecimal"
                 android:maxLength="6" />
 
-            <Button
+            <ImageButton
                 android:id="@+id/btn_alarm_clear_input"
-                style="@style/Widget.Toolbox.Button.Secondary"
                 android:layout_width="48dp" android:layout_height="@dimen/input_height"
                 android:layout_marginStart="@dimen/space_sm"
+                android:background="@drawable/app_input_bg"
                 android:contentDescription="@string/alarm_btn_clear_input"
-                android:minWidth="48dp"
-                android:text="✕" />
+                android:padding="12dp"
+                android:src="@drawable/ic_close_24"
+                android:tint="@color/app_text_secondary" />
 
             <Button
                 android:id="@+id/btn_alarm_start_countdown"

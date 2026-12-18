@@ -111,12 +111,14 @@ public class LotteryManageManager {
             dataChangeListener.onDataChanged(items);
         }
 
-        // 导航回抽奖页面
+        // 返回上一页（抽奖页），避免再压入一个新的抽奖 destination
         try {
             NavController navController = Navigation.findNavController(rootView);
-            Bundle args = new Bundle();
-            args.putInt("function_id", R.layout.function_lottery);
-            navController.navigate(R.id.nav_function, args);
+            if (!navController.navigateUp()) {
+                Bundle fallback = new Bundle();
+                fallback.putInt("function_id", R.layout.function_lottery);
+                navController.navigate(R.id.nav_function, fallback);
+            }
         } catch (Exception e) {
             Toast.makeText(context, "无法返回抽奖页面", Toast.LENGTH_SHORT).show();
         }

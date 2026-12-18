@@ -188,7 +188,7 @@
     <style name="Widget.Toolbox.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textAppearance">@style/TextAppearance.Toolbox.Button</item>
-        <item name="android:textColor">@color/app_primary</item>
+        <item name="android:textColor">@color/app_primary_dark</item>
         <item name="cornerRadius">@dimen/radius_sm</item>
         <item name="rippleColor">@color/app_primary_light</item>
     </style>

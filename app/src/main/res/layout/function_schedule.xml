@@ -19,7 +19,7 @@
 
         <TextView
             android:id="@+id/schedule_back"
-            android:layout_width="40dp"
+            android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="返回"
             android:gravity="center"
@@ -455,7 +455,7 @@
         <TextView
             android:id="@+id/schedule_import"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="@dimen/button_height"
             android:layout_weight="1"
             android:background="@drawable/bg_schedule_outline"
             android:clickable="true"
@@ -469,7 +469,7 @@
         <TextView
             android:id="@+id/schedule_shared"
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
+            android:layout_height="@dimen/button_height"
             android:layout_marginStart="10dp"
             android:clickable="true"
             android:focusable="true"

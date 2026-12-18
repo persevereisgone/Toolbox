@@ -247,6 +247,7 @@ public class AlarmFunctionManager {
             setTextIfChanged(tvHeroSub, getStr(R.string.alarm_hero_idle_sub));
             setColorIfChanged(tvHeroSub, R.color.app_text_tertiary);
             setEnabledIfChanged(btnCancel, false);
+            setVisibleIfChanged(btnCancel, false);
         } else {
             boolean isRtc = AlarmStore.MODE_RTC.equals(mode);
             setTextIfChanged(tvHeroMode, getStr(isRtc ? R.string.alarm_mode_rtc : R.string.alarm_mode_countdown));
@@ -259,6 +260,7 @@ public class AlarmFunctionManager {
             setTextIfChanged(tvHeroSub, detail);
             setColorIfChanged(tvHeroSub, R.color.app_text_inverse_secondary);
             setEnabledIfChanged(btnCancel, true);
+            setVisibleIfChanged(btnCancel, true);
         }
 
         boolean needPerm = false;

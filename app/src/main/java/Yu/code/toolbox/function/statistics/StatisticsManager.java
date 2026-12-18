@@ -791,6 +791,10 @@ public class StatisticsManager {
     }
 
     public void onDestroy() {
+        if (backCallback != null) {
+            backCallback.remove();
+            backCallback = null;
+        }
         // 保存数据
         saveData();
     }

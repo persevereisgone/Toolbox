@@ -159,10 +159,20 @@ public class SplashOverlayView extends View {
     }
 
     /**
+     * 只有还没播过、也没被移除的开屏层才允许挂到页面上。
+     * 一旦 {@link #detach()} 执行过就永久失效：它已画不出任何内容，
+     * 再挂回去只会变成一层看不见的触摸拦截。
+     */
+    public boolean canAttach() {
+        return !finished;
+    }
+
+    /**
      * 在视图 attach 后调用；只有真正冷启动时 MainActivity 会调用。
      */
     public void start() {
         if (started || finished) {
+            detach();
             return;
         }
         started = true;
@@ -204,15 +214,35 @@ public class SplashOverlayView extends View {
     }
 
     private void detach() {
+        // 移除即永久失效：动画结束后 elapsedMs 已到终点，圆洞把整页挖空，
+        // 再挂回页面上就等于盖了一层全透明但可点击的遮罩，页面会完全点不动。
+        finished = true;
+        setClickable(false);
+        setFocusable(false);
         ViewParent parent = getParent();
         if (parent instanceof android.view.ViewGroup) {
             ((android.view.ViewGroup) parent).removeView(this);
         }
     }
 
+    /**
+     * 兜底：已经失效的开屏层如果被误挂载，立即摘掉，避免它吞掉所有点击。
+     */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (finished) {
+            post(this::detach);
+        }
+    }
+
     @Override
     protected void onDetachedFromWindow() {
+        finished = true;
+        setClickable(false);
+        setFocusable(false);
         if (animator != null) {
+            animator.removeAllListeners();
             animator.cancel();
             animator = null;
         }

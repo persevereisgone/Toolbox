@@ -241,6 +241,7 @@ public class SlideshowFragment extends Fragment {
         Bundle args = new Bundle();
         args.putInt("function_id", layoutId);
         PageTransitions.dimOutgoing(requireView());
+        PageTransitions.blockTouches(requireActivity());
         Navigation.findNavController(requireView())
                 .navigate(R.id.nav_function, args, PageTransitions.pushOptions());
     }

@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/space_sm"
     android:background="@drawable/home_row_bg"
+    android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:minHeight="64dp"
     android:orientation="horizontal"
@@ -38,7 +39,7 @@
             android:layout_height="wrap_content"
             android:textColor="@color/home_text_primary"
             android:textSize="@dimen/text_body_lg"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium" />
 
         <TextView
             android:id="@+id/tv_home_status"
@@ -53,7 +54,7 @@
         android:id="@+id/btn_pin"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:padding="12dp"
+        android:padding="14dp"
         android:src="@drawable/ic_favorite_24"
         android:contentDescription="置顶该功能"
         android:clickable="true"
@@ -61,12 +62,13 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:importantForAccessibility="yes" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <ImageView
+        android:layout_width="18dp"
+        android:layout_height="18dp"
         android:layout_marginStart="@dimen/space_sm"
+        android:alpha="0.8"
         android:importantForAccessibility="no"
-        android:text="›"
-        android:textColor="#FFC3CCD9"
-        android:textSize="18sp" />
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_account_chevron"
+        android:tint="@color/app_text_tertiary" />
 </LinearLayout>

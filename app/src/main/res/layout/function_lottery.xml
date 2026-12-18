@@ -11,60 +11,13 @@
         android:orientation="vertical"
         android:padding="@dimen/space_xl">
 
-        <LinearLayout
+        <TextView
+            style="@style/TextAppearance.Toolbox.Body.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/app_hero_bg"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="@dimen/space_lg">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/home_chip_bg"
-                    android:paddingStart="@dimen/space_md"
-                    android:paddingTop="@dimen/space_xs"
-                    android:paddingEnd="@dimen/space_md"
-                    android:paddingBottom="@dimen/space_xs"
-                    android:text="LOTTERY"
-                    android:textColor="@color/app_text_inverse"
-                    android:textSize="@dimen/text_caption"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_lg"
-                    android:text="转盘抽奖"
-                    android:textColor="@color/app_text_inverse"
-                    android:textSize="@dimen/text_hero"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:text="快速切换抽奖组、开始抽奖并查看结果。"
-                    android:textColor="@color/home_header_subtitle"
-                    android:textSize="@dimen/text_caption_lg" />
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/btn_back"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="@drawable/home_chip_bg"
-                android:contentDescription="返回"
-                android:padding="@dimen/space_sm"
-                android:src="@drawable/ic_arrow_back" />
-        </LinearLayout>
+            android:layout_marginTop="@dimen/space_sm"
+            android:layout_marginBottom="@dimen/space_md"
+            android:text="快速切换抽奖组、开始抽奖并查看结果。" />
 
         <LinearLayout
             style="@style/Widget.Toolbox.CardContainer"
@@ -78,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:layout_marginEnd="@dimen/space_lg"
-                android:text="当前抽奖组："
+                android:text="抽奖组"
                 android:textColor="@color/app_text_primary"
                 android:textSize="@dimen/text_body_lg" />
 
@@ -86,7 +39,7 @@
                 android:id="@+id/spinner_lottery_group"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/button_height_md"
-                android:layout_marginEnd="@dimen/space_lg"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:layout_weight="1"
                 android:background="@drawable/app_input_bg"
                 android:paddingStart="@dimen/space_lg" />
@@ -96,7 +49,7 @@
                 style="@style/Widget.Toolbox.Button.Primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="管理" />
+                android:text="分组" />
         </LinearLayout>
 
         <FrameLayout
@@ -146,7 +99,7 @@
                 android:gravity="center"
                 android:padding="@dimen/space_xl"
                 android:text=""
-                android:textColor="@color/app_danger"
+                android:textColor="@color/app_primary_dark"
                 android:textSize="@dimen/text_hero"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -162,7 +115,7 @@
                 style="@style/Widget.Toolbox.Button.Primary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_lg"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:layout_weight="1"
                 android:text="开始抽奖" />
 
@@ -181,7 +134,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_lg"
-            android:text="管理抽奖内容" />
+            android:text="管理奖项" />
 
         <LinearLayout
             style="@style/Widget.Toolbox.SurfaceAlt"

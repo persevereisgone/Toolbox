@@ -98,8 +98,8 @@ public class HomeFunctionAdapter extends RecyclerView.Adapter<HomeFunctionAdapte
         });
         holder.btnPin.setContentDescription(isPinned ? ("取消置顶" + item.name) : ("置顶" + item.name));
         holder.btnPin.setColorFilter(context.getResources().getColor(
-                isPinned ? R.color.app_primary : R.color.app_text_tertiary));
-        holder.btnPin.setAlpha(isPinned ? 1.0f : 0.45f);
+                isPinned ? R.color.app_primary_dark : R.color.app_text_tertiary));
+        holder.btnPin.setAlpha(isPinned ? 1.0f : 0.75f);
         holder.btnPin.setOnClickListener(v -> {
             if (pinListener != null) pinListener.onPinClick(item);
         });

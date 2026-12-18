@@ -43,7 +43,7 @@
     <color name="app_success_light">#FFE8F5F0</color>
     <color name="app_warning">#FFDC8C2F</color>
     <color name="app_warning_light">#FFF8F0E0</color>
-    <color name="app_danger">#FFE15A5A</color>
+    <color name="app_danger">#FFC43D3D</color>
     <color name="app_danger_light">#FFFFECEC</color>
 
     <!-- 闹钟 hero 空闲态 -->
@@ -53,7 +53,7 @@
     <color name="app_info_light">#FFEDF4FF</color>
 
     <color name="app_nav_icon">#FF6D7B93</color>
-    <color name="app_nav_checked">#FF3C73F0</color>
+    <color name="app_nav_checked">@color/app_primary_dark</color>
     <color name="app_nav_unchecked">#FF8C98AE</color>
     <color name="app_nav_bg">#FFFFFFFF</color>
     <color name="app_nav_stroke">#1A4D6BA3</color>

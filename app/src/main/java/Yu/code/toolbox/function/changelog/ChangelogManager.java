@@ -1,6 +1,7 @@
 package Yu.code.toolbox.function.changelog;
 
 import android.content.Context;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -15,6 +16,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import Yu.code.toolbox.BuildConfig;
 import Yu.code.toolbox.R;
 import Yu.code.toolbox.sync.AppContentRepository;
 import Yu.code.toolbox.sync.CloudApiClient;
@@ -33,15 +35,9 @@ public class ChangelogManager {
     }
 
     private void renderChangelogEntries() {
-        JSONArray entries = loadCachedEntries();
-        if (entries.length() == 0) {
-            try {
-                entries = loadEntriesFromRaw();
-            } catch (Exception ignored) {
-                entries = new JSONArray();
-            }
-        }
-        renderEntries(entries);
+        JSONArray local = loadLocalEntries();
+        JSONArray cached = loadCachedEntries();
+        renderEntries(chooseEntries(local, cached));
     }
 
     private void renderEntries(JSONArray entries) {
@@ -63,8 +59,61 @@ public class ChangelogManager {
     private void refreshFromServer() {
         AppContentRepository.refreshChangelog(context, false, (entries, refreshed) -> {
             if (!refreshed || entries.isEmpty() || !rootView.isAttachedToWindow()) return;
-            renderEntries(toJson(entries));
+            renderEntries(chooseEntries(loadLocalEntries(), toJson(entries)));
         });
+    }
+
+    /**
+     * 服务端日志可能落后于当前安装包。服务端最新版本低于 App 版本时，
+     * 使用随包日志，保证当前版本和补录的历史版本可见；服务端追平后自动切回。
+     */
+    private JSONArray chooseEntries(JSONArray local, JSONArray remote) {
+        if (local.length() == 0) return remote;
+        if (remote.length() == 0) return local;
+        return compareVersion(newestVersion(remote), BuildConfig.VERSION_NAME) >= 0 ? remote : local;
+    }
+
+    private JSONArray loadLocalEntries() {
+        try {
+            return loadEntriesFromRaw();
+        } catch (Exception ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private String newestVersion(JSONArray entries) {
+        String newest = "";
+        for (int i = 0; i < entries.length(); i++) {
+            JSONObject entry = entries.optJSONObject(i);
+            if (entry == null) continue;
+            String version = entry.optString("version", "");
+            if (newest.isEmpty() || compareVersion(version, newest) > 0) newest = version;
+        }
+        return newest;
+    }
+
+    private int compareVersion(String left, String right) {
+        int[] a = parseVersion(left);
+        int[] b = parseVersion(right);
+        for (int i = 0; i < 3; i++) {
+            if (a[i] != b[i]) return Integer.compare(a[i], b[i]);
+        }
+        return 0;
+    }
+
+    private int[] parseVersion(String version) {
+        int[] result = new int[3];
+        if (version == null) return result;
+        String cleaned = version.replaceAll("[^0-9.]", "");
+        String[] parts = cleaned.split("[.]");
+        for (int i = 0; i < result.length && i < parts.length; i++) {
+            try {
+                result[i] = Integer.parseInt(parts[i]);
+            } catch (NumberFormatException ignored) {
+                result[i] = 0;
+            }
+        }
+        return result;
     }
 
     private JSONArray loadCachedEntries() {
@@ -114,11 +163,14 @@ public class ChangelogManager {
         toggle.setText("展开历史版本");
         toggle.setTextSize(14);
         toggle.setTextColor(context.getResources().getColor(R.color.app_primary_dark));
+        toggle.setMinHeight(dp(48));
+        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        toggle.setPadding(0, dp(4), 0, dp(4));
         LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        toggleParams.topMargin = dp(8);
+        toggleParams.topMargin = dp(4);
         toggle.setLayoutParams(toggleParams);
 
         LinearLayout historyContainer = new LinearLayout(context);

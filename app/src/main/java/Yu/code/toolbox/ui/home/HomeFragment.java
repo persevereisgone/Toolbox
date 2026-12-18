@@ -134,27 +134,32 @@ public class HomeFragment extends Fragment {
 
     private void buildFunctions() {
         allFunctions = new ArrayList<>();
-        allFunctions.add(new HomeFunctionAdapter.Item(
+        allFunctions.add(toolItem(
                 R.drawable.time, "计时器", timerStatus(),
-                FunctionConstants.FUNCTION_TIMER, R.color.app_primary_light, R.color.app_primary));
-        allFunctions.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_TIMER));
+        allFunctions.add(toolItem(
                 R.drawable.recipe, "菜谱", "收藏 · 菜单",
-                FunctionConstants.FUNCTION_COOKBOOK, R.color.app_danger_light, R.color.app_danger));
-        allFunctions.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_COOKBOOK));
+        allFunctions.add(toolItem(
                 R.drawable.ic_todo_24, "待办", todoStatus(),
-                FunctionConstants.FUNCTION_TODO, R.color.app_success_light, R.color.app_success));
-        allFunctions.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_TODO));
+        allFunctions.add(toolItem(
                 R.drawable.ic_alarm_24, "闹钟", alarmStatus(),
-                FunctionConstants.FUNCTION_ALARM, R.color.app_accent_light, R.color.app_accent));
-        allFunctions.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_ALARM));
+        allFunctions.add(toolItem(
                 R.drawable.statistics, "统计", "用量 · 导入",
-                FunctionConstants.FUNCTION_STATISTICS, R.color.app_info_light, R.color.app_info));
+                FunctionConstants.FUNCTION_STATISTICS));
         CloudSession cloudSession = new CloudSession(requireContext());
         if (cloudSession.hasSchedule() || cloudSession.hasSharedSchedule()) {
-            allFunctions.add(new HomeFunctionAdapter.Item(
+            allFunctions.add(toolItem(
                     R.drawable.statistics, "班表", cloudSession.hasSchedule() ? "月历 · 导入" : "共享只读",
-                    FunctionConstants.FUNCTION_SCHEDULE, R.color.app_success_light, R.color.app_success));
+                    FunctionConstants.FUNCTION_SCHEDULE));
         }
+    }
+
+    private HomeFunctionAdapter.Item toolItem(int iconRes, String name, String status, int functionId) {
+        return new HomeFunctionAdapter.Item(iconRes, name, status, functionId,
+                R.color.app_primary_light, R.color.app_primary_dark);
     }
 
     private void refreshStatuses() {
@@ -266,21 +271,22 @@ public class HomeFragment extends Fragment {
 
     private List<HomeFunctionAdapter.Item> getBetaItems() {
         List<HomeFunctionAdapter.Item> out = new ArrayList<>();
-        out.add(new HomeFunctionAdapter.Item(
+        out.add(toolItem(
                 R.drawable.sound_recorder, "录音机", "BETA · 录音",
-                FunctionConstants.FUNCTION_RECORDER, R.color.app_info_light, R.color.app_info));
-        out.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_RECORDER));
+        out.add(toolItem(
                 R.drawable.extract, "转盘抽奖", "BETA · 抽奖",
-                FunctionConstants.FUNCTION_LOTTERY, R.color.app_accent_light, R.color.app_accent));
-        out.add(new HomeFunctionAdapter.Item(
+                FunctionConstants.FUNCTION_LOTTERY));
+        out.add(toolItem(
                 R.drawable.sound_recorder, "定时录屏", "BETA · 录屏",
-                FunctionConstants.FUNCTION_SCREEN_RECORDER, R.color.app_primary_light, R.color.app_primary));
+                FunctionConstants.FUNCTION_SCREEN_RECORDER));
         return out;
     }
 
     private void updateAllEntryText() {
         int total = allFunctions.size() + (betaUnlocked ? getBetaItems().size() : 0);
-        binding.tvHomeAll.setText(total + "款 · 全部功能");
+        binding.tvHomeCount.setText(total + " 个工具");
+        binding.tvHomeAll.setText("全部");
     }
 
     private void showAllFunctionsSheet() {
@@ -347,11 +353,13 @@ public class HomeFragment extends Fragment {
         String lastSeenSignature = debugPreferences.getString(KEY_CHANGELOG_LAST_SEEN_SIGNATURE, "");
         boolean hasUnread = !getCurrentChangelogSignature().equals(lastSeenSignature);
         binding.homeChangelogBadge.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
+        binding.homeChangelogEntry.setContentDescription(hasUnread ? "更新日志，有新内容" : "更新日志");
     }
 
     private void markChangelogAsSeen() {
         debugPreferences.edit().putString(KEY_CHANGELOG_LAST_SEEN_SIGNATURE, getCurrentChangelogSignature()).apply();
         binding.homeChangelogBadge.setVisibility(View.GONE);
+        binding.homeChangelogEntry.setContentDescription("更新日志");
     }
 
     private String getCurrentChangelogSignature() {
@@ -404,6 +412,7 @@ public class HomeFragment extends Fragment {
         }
         androidx.navigation.NavController navController = androidx.navigation.Navigation.findNavController(requireView());
         PageTransitions.dimOutgoing(requireView());
+        PageTransitions.blockTouches(requireActivity());
 
         Bundle args = new Bundle();
         args.putInt("function_id", layoutId);
