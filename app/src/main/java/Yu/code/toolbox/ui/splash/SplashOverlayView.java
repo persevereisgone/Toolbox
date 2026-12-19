@@ -210,7 +210,23 @@ public class SplashOverlayView extends View {
             animator.cancel();
             animator = null;
         }
+        // 淡出只是视觉，移除不能只依赖动画结束回调：退后台/窗口失活时
+        // ViewPropertyAnimator 的结束回调可能不执行，透明遮罩会残留并吞掉点击。
+        postDelayed(this::detach, 130L);
         animate().alpha(0f).setDuration(120L).withEndAction(this::detach).start();
+    }
+
+    /**
+     * 立即结束并移除（不等待淡出）；退后台/窗口失活时由宿主调用。
+     */
+    public void finishNow() {
+        if (animator != null) {
+            animator.removeAllListeners();
+            animator.cancel();
+            animator = null;
+        }
+        animate().cancel();
+        detach();
     }
 
     private void detach() {

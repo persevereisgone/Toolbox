@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,6 +45,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.window.SplashScreen;
+import android.window.SplashScreenView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import android.widget.NumberPicker;
@@ -58,6 +60,12 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private SplashOverlayView splashOverlay;
     private static final long SPLASH_FALLBACK_DELAY_MS = 180L;
+    private static final long SPLASH_EXIT_FALLBACK_MS = 160L;
+    // 是否处于后台停止态：退后台后再执行系统开屏退出动画/挂载自绘开屏会留下透明触摸拦截层
+    private boolean activityStopped;
+    // 系统开屏（Android 12+）交给 App 的视图，需要在结束或退后台时可靠移除
+    private View pendingSystemSplashView;
+    private boolean pendingSystemSplashRemoved;
 
     // 悬浮面板相关变量
     // 已移除悬浮面板相关成员
@@ -159,13 +167,27 @@ public class MainActivity extends AppCompatActivity {
                 if (splashScreen != null) {
                     try {
                         splashScreen.setOnExitAnimationListener(provider -> {
+                            pendingSystemSplashView = provider;
+                            pendingSystemSplashRemoved = false;
+                            // 退后台后系统才回调：停止态下不能再播动画（API 31-33 会崩），
+                            // 直接移除系统开屏并放弃自绘开屏，避免残留透明层吞掉点击。
+                            if (activityStopped || isFinishing() || isDestroyed()) {
+                                removeSystemSplashView(provider);
+                                finishSplashOverlay();
+                                return;
+                            }
                             startSplashOverlay();
                             // 系统图标淡出 120ms，避免从图标硬切到字标。
                             provider.animate()
                                     .alpha(0f)
                                     .setDuration(120L)
-                                    .withEndAction(provider::remove)
+                                    .withEndAction(() -> removeSystemSplashView(provider))
                                     .start();
+                            // 兜底：淡出期间若 Activity 退后台导致结束回调不执行，
+                            // 也要摘掉系统开屏，否则它会一直拦截所有触摸。
+                            binding.getRoot().postDelayed(
+                                    () -> removeSystemSplashView(provider),
+                                    SPLASH_EXIT_FALLBACK_MS);
                         });
                     } catch (IllegalStateException ignored) {
                         // 极少数启动路径下系统开屏已退出；此时直接挂载自绘层。
@@ -227,6 +249,89 @@ public class MainActivity extends AppCompatActivity {
         splashOverlay.post(splashOverlay::start);
     }
 
+    /**
+     * 移除系统开屏（Android 12+）视图；同一视图只处理一次，重复调用安全。
+     */
+    private void removeSystemSplashView(View view) {
+        if (view == null || view != pendingSystemSplashView || pendingSystemSplashRemoved) {
+            return;
+        }
+        pendingSystemSplashRemoved = true;
+        pendingSystemSplashView = null;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        try {
+            ((SplashScreenView) view).remove();
+        } catch (RuntimeException ignored) {
+            ViewParent parent = view.getParent();
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(view);
+            }
+        }
+    }
+
+    /**
+     * 立即结束自绘开屏；退后台时也必须执行，不能等动画或淡出回调。
+     */
+    private void finishSplashOverlay() {
+        if (splashOverlay != null) {
+            splashOverlay.finishNow();
+            splashOverlay = null;
+        }
+    }
+
+    /**
+     * 扫一遍窗口视图树，移除任何残留的系统开屏视图。
+     * 仅用于非冷启动开屏阶段（开屏已结束或已放弃），避免干扰正常冷启动交接。
+     */
+    private void removeLeftoverSystemSplashViews() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        if (getWindow() == null) {
+            return;
+        }
+        removeSplashViewsFrom(getWindow().getDecorView());
+    }
+
+    private void removeSplashViewsFrom(View view) {
+        if (view == null) {
+            return;
+        }
+        if (view instanceof SplashScreenView) {
+            try {
+                ((SplashScreenView) view).remove();
+            } catch (RuntimeException ignored) {
+                // 已不在窗口树时忽略
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                removeSplashViewsFrom(group.getChildAt(i));
+            }
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        activityStopped = false;
+    }
+
+    @Override
+    protected void onStop() {
+        activityStopped = true;
+        // 退后台立即清掉开屏残留：系统开屏、自绘开屏、转场触摸拦截层。
+        // 它们不可见却仍可点击时，切回前台会表现为整页点不动。
+        removeSystemSplashView(pendingSystemSplashView);
+        finishSplashOverlay();
+        PageTransitions.clearTouchBlocker();
+        super.onStop();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -269,6 +374,10 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // 兜底：转场触摸拦截层只能在转场期间存在，回到前台先清一次，防止残留后整页点不动
         PageTransitions.clearTouchBlocker();
+        // 开屏已结束或已放弃时，扫掉窗口里残留的系统开屏视图（Android 12+ 会拦截所有触摸）
+        if (splashOverlay == null || !splashOverlay.canAttach()) {
+            removeLeftoverSystemSplashViews();
+        }
         UpdateInstaller.retryPending(this);
         CloudSyncManager.autoSync(this);
         AppUpdateManager.check(this);
