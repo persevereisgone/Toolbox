@@ -25,6 +25,11 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import Yu.code.toolbox.ui.function.todo.TodoItem;
 import Yu.code.toolbox.ui.function.todo.TodoManager;
 
@@ -118,6 +123,46 @@ public class CloudSyncEngineTest {
             socket.close();
         }
 
+        /** 按请求里的每条 change 回显 applied + item，模拟服务端确认（引擎只认带 item 的结果）。 */
+        private String buildPushResponse(String body) {
+            JsonObject response = new JsonObject();
+            JsonArray results = new JsonArray();
+            int applied = 0;
+            if (body != null && !body.isEmpty()) {
+                JsonArray changes = JsonParser.parseString(body).getAsJsonObject()
+                        .getAsJsonArray("changes");
+                if (changes != null) {
+                    for (JsonElement element : changes) {
+                        JsonObject change = element.getAsJsonObject();
+                        String module = change.get("module").getAsString();
+                        String clientId = change.get("client_id").getAsString();
+                        JsonObject row = new JsonObject();
+                        row.addProperty("module", module);
+                        row.addProperty("client_id", clientId);
+                        row.addProperty("status", "applied");
+                        JsonObject item = new JsonObject();
+                        item.addProperty("module", module);
+                        item.addProperty("client_id", clientId);
+                        item.add("payload", change.has("payload")
+                                ? change.get("payload") : new JsonObject());
+                        item.addProperty("deleted", change.has("deleted")
+                                && change.get("deleted").getAsBoolean());
+                        item.addProperty("client_updated_at", change.has("client_updated_at")
+                                ? change.get("client_updated_at").getAsString() : "");
+                        item.addProperty("server_version", 3);
+                        row.add("item", item);
+                        results.add(row);
+                        applied++;
+                    }
+                }
+            }
+            response.addProperty("applied", applied);
+            response.addProperty("conflicts", 0);
+            response.addProperty("cursor", 3);
+            response.add("results", results);
+            return response.toString();
+        }
+
         private void loop() {
             while (running) {
                 try (Socket client = socket.accept()) {
@@ -139,6 +184,7 @@ public class CloudSyncEngineTest {
                     length = Integer.parseInt(line.substring(15).trim());
                 }
             }
+            String pushBody = null;
             if (length > 0) {
                 byte[] body = new byte[length];
                 int offset = 0;
@@ -148,13 +194,14 @@ public class CloudSyncEngineTest {
                     offset += read;
                 }
                 if (path.contains("/sync/push")) {
-                    pushBodies.add(new String(body, 0, offset, StandardCharsets.UTF_8));
+                    pushBody = new String(body, 0, offset, StandardCharsets.UTF_8);
+                    pushBodies.add(pushBody);
                 }
             }
 
             String responseBody;
             if (path.contains("/sync/push")) {
-                responseBody = "{\"applied\":3,\"conflicts\":0,\"cursor\":3,\"results\":[]}";
+                responseBody = buildPushResponse(pushBody);
             } else if (path.contains("/sync/pull")) {
                 responseBody = "{\"changes\":[{\"module\":\"todo\",\"client_id\":\"remote-1\","
                         + "\"payload\":{\"title\":\"Remote task\",\"done\":false,"

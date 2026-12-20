@@ -165,8 +165,8 @@ public class CountdownOverlayService extends Service {
             int x = pos[0];
             if (x <= 0) x = margin;
             x = Math.max(margin, Math.min(x, sw - margin));
-            // Y 默认放在状态栏下方 8dp，或使用保存值后裁剪
-            int y = pos[1] > 0 ? pos[1] : (topInset + margin);
+            // Y 默认放在状态栏 + 功能页标题栏(56dp) + 8dp，避免压住左上角返回键；或使用保存值后裁剪
+            int y = pos[1] > 0 ? pos[1] : (topInset + dp(64));
             int minY = topInset + margin;
             int maxY = Math.max(minY, sh - margin);
             y = Math.max(minY, Math.min(y, maxY));
@@ -438,14 +438,22 @@ public class CountdownOverlayService extends Service {
         stopSelf();
     }
 
+    /** 悬浮窗默认位置版本：2 起默认放在标题栏下方，旧版本保存的默认位置作废一次。 */
+    private static final int OVERLAY_POSITION_VERSION = 2;
+
     private void saveOverlayPosition(int x, int y) {
         getSharedPreferences("lock_prefs", MODE_PRIVATE)
-                .edit().putInt("overlay_x", x).putInt("overlay_y", y).apply();
+                .edit().putInt("overlay_x", x).putInt("overlay_y", y)
+                .putInt("overlay_position_version", OVERLAY_POSITION_VERSION).apply();
     }
 
     private int[] loadOverlayPosition() {
-        int x = getSharedPreferences("lock_prefs", MODE_PRIVATE).getInt("overlay_x", 0);
-        int y = getSharedPreferences("lock_prefs", MODE_PRIVATE).getInt("overlay_y", 0);
+        android.content.SharedPreferences prefs = getSharedPreferences("lock_prefs", MODE_PRIVATE);
+        if (prefs.getInt("overlay_position_version", 1) < OVERLAY_POSITION_VERSION) {
+            return new int[]{0, 0};
+        }
+        int x = prefs.getInt("overlay_x", 0);
+        int y = prefs.getInt("overlay_y", 0);
         return new int[]{x, y};
     }
 

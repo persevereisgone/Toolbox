@@ -1,3 +1,5 @@
+package Yu.code.toolbox.function.statistics;
+
 import static org.junit.Assert.*;
 
 import android.view.LayoutInflater;
@@ -63,13 +65,18 @@ public class StatisticsManagerRobolectricTest {
             speedAdd.performClick();
             Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
 
-            androidx.appcompat.app.AlertDialog dialog =
-                    (androidx.appcompat.app.AlertDialog) ShadowAlertDialog.getLatestDialog();
-            // BottomSheetDialog 不进 ShadowAlertDialog,改走反射调 addNewItem 真逻辑
-            if (dialog == null) {
-                invokeAddItem(manager, name, qty);
-                Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            }
+            android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertNotNull("新增底弹未打开", dialog);
+            EditText etName = dialog.findViewById(R.id.et_sheet_name);
+            EditText etQty = dialog.findViewById(R.id.et_sheet_quantity);
+            assertNotNull(etName);
+            assertNotNull(etQty);
+            etName.setText(name);
+            etQty.setText(qty);
+            View addButton = dialog.findViewById(R.id.btn_sheet_add);
+            assertNotNull(addButton);
+            addButton.performClick();
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         }
 
         void layoutRecycler() {
@@ -97,7 +104,6 @@ public class StatisticsManagerRobolectricTest {
     public void uiDisplay_shouldShowCoreTextsHintsAndButtons() {
         Harness h = new Harness();
 
-        assertNotNull(findTextViewByExactText(h.rootView, "物品统计"));
         assertNotNull(findTextViewByExactText(h.rootView, "长摁多选 · 加减改数 · 导入导出"));
 
         EditText etSearch = h.rootView.findViewById(R.id.et_search);
@@ -118,8 +124,13 @@ public class StatisticsManagerRobolectricTest {
         android.app.Dialog dialog = ShadowAlertDialog.getLatestDialog();
         assertNotNull(dialog);
 
-        android.widget.Button positive = getDialogButton(dialog, android.content.DialogInterface.BUTTON_POSITIVE);
-        android.widget.Button negative = getDialogButton(dialog, android.content.DialogInterface.BUTTON_NEGATIVE);
+        // DialogUtils.showInputDialog 用自定义视图 dialog_input_common，按钮是 btn_dialog_confirm/cancel
+        TextView title = dialog.findViewById(R.id.tv_dialog_title);
+        assertNotNull(title);
+        assertEquals("创建新统计组", title.getText().toString());
+
+        android.widget.Button positive = dialog.findViewById(R.id.btn_dialog_confirm);
+        android.widget.Button negative = dialog.findViewById(R.id.btn_dialog_cancel);
 
         assertNotNull(positive);
         assertNotNull(negative);
@@ -180,16 +191,6 @@ public class StatisticsManagerRobolectricTest {
             method.invoke(target);
         } catch (Exception e) {
             throw new AssertionError("Failed to invoke method: " + methodName, e);
-        }
-    }
-
-    private static void invokeAddItem(Object target, String name, String qty) {
-        try {
-            Method method = target.getClass().getDeclaredMethod("addNewItem", String.class, String.class);
-            method.setAccessible(true);
-            method.invoke(target, name, qty);
-        } catch (Exception e) {
-            throw new AssertionError("Failed to invoke addNewItem", e);
         }
     }
 

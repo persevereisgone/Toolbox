@@ -220,6 +220,12 @@ public class FunctionFragment extends Fragment {
             Yu.code.toolbox.sync.CloudSession session = new Yu.code.toolbox.sync.CloudSession(requireContext());
             if (!session.hasSchedule() && !session.hasSharedSchedule()) {
                 Toast.makeText(requireContext(), "当前账号没有班表访问权限", Toast.LENGTH_LONG).show();
+                // 日程页没有通用标题栏（含返回键），无权限时直接退回上一页，避免停在空白页
+                container.post(() -> {
+                    if (isAdded() && container != null) {
+                        NavHostFragment.findNavController(this).navigateUp();
+                    }
+                });
                 return;
             }
             View functionView = LayoutInflater.from(requireContext()).inflate(layoutId, container, false);

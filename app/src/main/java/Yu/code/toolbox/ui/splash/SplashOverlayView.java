@@ -172,7 +172,7 @@ public class SplashOverlayView extends View {
      */
     public void start() {
         if (started || finished) {
-            detach();
+            // 已播放过/已移除：直接忽略，避免二次触发把开屏层提前摘掉或重播
             return;
         }
         started = true;

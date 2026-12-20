@@ -213,13 +213,17 @@ public class HomeFragment extends Fragment {
         functionAdapter.setPinnedIds(getPinnedIds());
         if (keyword.isEmpty()) {
             functionAdapter.setItems(sortedWithPins(allFunctions));
-            return;
+        } else {
+            // 测试区工具同样参与搜索，避免开启测试区后搜不到"录音机/转盘/录屏"
+            List<HomeFunctionAdapter.Item> source = new ArrayList<>(allFunctions);
+            if (betaUnlocked) source.addAll(getBetaItems());
+            List<HomeFunctionAdapter.Item> out = new ArrayList<>();
+            for (HomeFunctionAdapter.Item item : sortedWithPins(source)) {
+                if (item.name.contains(keyword)) out.add(item);
+            }
+            functionAdapter.setItems(out);
         }
-        List<HomeFunctionAdapter.Item> out = new ArrayList<>();
-        for (HomeFunctionAdapter.Item item : sortedWithPins(allFunctions)) {
-            if (item.name.contains(keyword)) out.add(item);
-        }
-        functionAdapter.setItems(out);
+        updateBetaSectionVisibility();
     }
 
     private String timerStatus() {
@@ -335,7 +339,8 @@ public class HomeFragment extends Fragment {
             if (devTapCount >= DEV_TAP_REQUIRED) {
                 betaUnlocked = !betaUnlocked;
                 debugPreferences.edit().putBoolean(KEY_BETA_UNLOCKED, betaUnlocked).apply();
-                updateBetaSectionVisibility();
+                // 重新走一次搜索过滤：空关键词恢复主列表，有关键词时把测试区工具并入搜索结果
+                filterFunctions(binding.homeSearch.getText().toString().trim());
                 updateAllEntryText();
                 Toast.makeText(requireContext(), betaUnlocked ? "测试区已开启" : "测试区已隐藏", Toast.LENGTH_SHORT).show();
                 devTapCount = 0;
@@ -386,7 +391,10 @@ public class HomeFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        int visible = betaUnlocked ? View.VISIBLE : View.GONE;
+        // 搜索时测试区工具已并入主列表结果，隐藏独立分区避免重复展示
+        boolean searching = binding.homeSearch != null
+                && !binding.homeSearch.getText().toString().trim().isEmpty();
+        int visible = betaUnlocked && !searching ? View.VISIBLE : View.GONE;
         binding.betaSectionCard.setVisibility(visible);
         binding.betaSectionTitle.setVisibility(visible);
         binding.betaSectionSubtitle.setVisibility(visible);
